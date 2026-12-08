@@ -67,12 +67,12 @@ components/     brand/ (logo), home/ (vídeo de fundo), upload/, quiz/ (carrosse
 lib/            Cliente da API, sessionStorage, tema, regras de upload e formatação
 types/quiz.ts   Contrato da API (espelho do back)
 public/brand/   Robô do logo, em SVG
-public/bg/      Vídeo de fundo da home (AV1 e H.264) e o poster
+public/bg/      Vídeos de fundo da home (AV1 e H.264, e um para celular) e o poster
 ```
 
 ## Vídeo de fundo
 
-A home toca um loop de 17,7 s, sem áudio, em dois arquivos: `hero-loop.av1.mp4` (315 KB), para quem decodifica AV1, e `hero-loop.mp4` (509 KB, H.264), para os demais. O navegador escolhe pelo `type` e baixa só um. O poster, `hero-poster.webp` (24 KB), é o primeiro quadro do loop. Quem pede menos movimento no sistema vê só o poster e não baixa o vídeo.
+A home toca um loop de 17,7 s, sem áudio, em dois arquivos: `hero-loop.av1.mp4` (315 KB), para quem decodifica AV1, e `hero-loop.mp4` (509 KB, H.264), para os demais. O navegador escolhe pelo `type` e baixa só um. Em telas de até 767 px, o vídeo é outro: `hero-loop-mobile.mp4` (H.264). O poster, `hero-poster.webp` (24 KB), é o primeiro quadro do loop. Quem pede menos movimento no sistema vê só o poster e não baixa o vídeo.
 
 O original é um vídeo de 60 s e 7,8 MB, que não vai para o repositório. Para gerar os arquivos de novo com o [ffmpeg](https://ffmpeg.org/) (com `libx264`, `libsvtav1` e `libwebp`):
 

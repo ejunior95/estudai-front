@@ -45,7 +45,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 
 - **`app/layout.tsx`.** Define `lang="pt-BR"`, as fontes (Geist no texto e Poppins 600–800 em `font-display`), a metadata, o script do tema no `<head>`, o header com o logo e o `ThemeToggle`, e o rodapé.
 - **`app/page.tsx`.** Apresentação e `UploadForm`, sobre o `HeroVideo`.
-- **`components/home/hero-video.tsx`.** Vídeo de fundo da home, com a camada de contraste e o botão de pausar. Os arquivos ficam em `public/bg/`, e a receita para gerá-los está no README.
+- **`components/home/hero-video.tsx`.** Vídeo de fundo da home, com a máscara de contraste e o botão de pausar. Os arquivos ficam em `public/bg/`, e a receita para gerá-los está no README.
 - **`app/simulado/page.tsx`.** Renderiza o `QuizView`.
 - **`components/upload/upload-form.tsx`.** Formulário de envio:
   - escolha de até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes;
@@ -115,7 +115,9 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - O `media="(prefers-reduced-motion: no-preference)"` fica em cada `<source>`, e não num `motion-reduce:hidden`: sem fonte compatível, o navegador fica no poster e não baixa o vídeo. CSS só esconderia.
   - A home oculta pelo `<Activity>` continua tocando com `display: none`. O `useLayoutEffect` do `HeroVideo` pausa na limpeza e retoma no setup, se o aluno não tiver pausado.
   - O botão de pausar é exigência de acessibilidade (WCAG 2.2.2: movimento automático de mais de 5 s).
-  - A camada por cima do vídeo é `surface` a 90% onde há texto, para o contraste valer sobre qualquer quadro nos dois temas. Não a afine sem medir o contraste.
+  - O contraste vem de uma máscara no próprio `<video>`, sobre o fundo `surface`: 10% de opacidade onde há texto, o mesmo que `surface` a 90% por cima, para valer sobre qualquer quadro nos dois temas. Não a afine sem medir o contraste.
+  - Não volte a pôr camadas (`div`) por cima do vídeo: separadas dele, elas ficavam cortadas no topo ao redimensionar a tela.
+  - Telas de até 767 px recebem `hero-loop-mobile.mp4`, pelo `media` do primeiro `<source>`. O navegador escolhe a fonte só ao carregar: redimensionar depois não troca o vídeo.
   - Faça commit só dos arquivos otimizados. O original de 7,8 MB ficaria no histórico do git para sempre.
 - **Animações.**
   - Use `motion-safe:` nas animações e `motion-reduce:hidden` no que é só enfeite, como os confetes: quem pede menos movimento no sistema não as vê.
