@@ -1,37 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# estudai-front
 
-## Getting Started
+Interface do **EstudAI**. O aluno envia o material de estudo, a IA gera um simulado de múltipla escolha, e ele responde e vê a correção com explicações. A API fica no repositório `estudai-back`.
 
-First, run the development server:
+Next.js 16.5 (App Router, Cache Components) · React 19 · Tailwind CSS 4
+
+## Requisitos
+
+- Node.js 20.9 ou mais recente. Se o back rodar na mesma máquina, use o 22+, que ele exige.
+- A API (`estudai-back`) rodando. O endereço padrão é http://localhost:3001.
+
+## Configuração
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp -n .env.example .env   # opcional; -n não sobrescreve um .env que já existe
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variável | Padrão | Descrição |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3001/api` | URL da API, com o prefixo `/api`. Entra no bundle do navegador no build: nunca coloque segredos aqui |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Na API, `FRONTEND_URL` precisa incluir a origem do front (padrão `http://localhost:3000`). Sem isso, o navegador bloqueia as chamadas por CORS.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Sobe o servidor de desenvolvimento em http://localhost:3000 |
+| `npm run build` | Gera o build de produção |
+| `npm run start` | Serve o build de produção |
+| `npm run lint` | Roda o ESLint |
 
-To learn more about Next.js, take a look at the following resources:
+## Telas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **`/`.** Envio do material (clique ou arraste), número de questões (5, 10, 15 ou 20) e dificuldade.
+- **`/simulado`.** O simulado gerado, em modo prova: ao finalizar, o aluno vê a nota, o gabarito e as explicações.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+O simulado fica no `sessionStorage` da aba: sobrevive a um recarregamento e some quando a aba fecha.
 
-## Deploy on Vercel
+## Estrutura
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# estudai-front
+```
+app/            Rotas: layout, / (envio) e /simulado. icon.svg é o favicon
+components/     brand/ (logo), upload/, quiz/ e ui/
+lib/            Cliente da API, sessionStorage, regras de upload e formatação
+types/quiz.ts   Contrato da API (espelho do back)
+public/brand/   Robô do logo, em SVG
+```
