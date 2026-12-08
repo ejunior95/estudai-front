@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Paleta EstudAI (referência: logo). Use as classes geradas pelo Tailwind
+ * (`bg-primary`, `text-ink`, `border-primary-soft`, ...) em vez de hex no JSX.
+ */
+@theme {
+  --color-ink: #0d112a; /* Azul Noite: texto e superfícies escuras */
+  --color-primary: #6c3ff5; /* Roxo Principal: ações e destaques da marca */
+  --color-primary-strong: #5527e0; /* hover/pressed do primário (derivado) */
+  --color-primary-soft: #a78bfa; /* Roxo Claro: bordas e fundos suaves */
+  --color-accent: #06b6d4; /* Azul Destaque: informação e progresso */
+  --color-energy: #f59e0b; /* Amarelo Energia: conquistas e avisos leves */
+  --color-surface: #f8fafc; /* Cinza Claro: fundo das páginas */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-poppins);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
