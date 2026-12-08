@@ -4,9 +4,10 @@ const BASE =
 const VARIANTS = {
   primary: "bg-primary text-white shadow-md shadow-primary/25 hover:bg-primary-strong",
   secondary:
-    "border border-ink/10 bg-white text-ink hover:border-primary-soft hover:bg-primary/5",
+    "border border-ink/10 bg-card text-ink hover:border-primary-soft hover:bg-primary/5 disabled:hover:border-ink/10 disabled:hover:bg-card",
   ghost: "text-ink/70 hover:bg-ink/5 hover:text-ink",
-  inverted: "bg-white text-ink hover:bg-surface",
+  /** Sobre fundo `night`: branco nos dois temas. */
+  inverted: "bg-white text-night hover:bg-white/85",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;
