@@ -48,7 +48,7 @@ Pontos de atenção:
 
 ## Telas
 
-- **`/`.** Envio do material (clique ou arraste), número de questões (5, 10, 15 ou 20) e dificuldade.
+- **`/`.** Envio do material (clique ou arraste), número de questões (5, 10, 15 ou 20) e dificuldade, sobre um vídeo de fundo em loop com botão de pausar.
 - **`/simulado`.** O simulado gerado, em carrossel, uma questão por vez:
   - ao escolher a alternativa, o aluno vê se acertou e a explicação;
   - a cada 3 acertos seguidos, recebe parabéns;
@@ -63,8 +63,29 @@ O header tem a chave de tema claro/escuro. Sem escolha, vale o tema do sistema; 
 
 ```
 app/            Rotas: layout, / (envio) e /simulado. icon.svg é o favicon
-components/     brand/ (logo), upload/, quiz/ (carrossel), theme/ (tema) e ui/
+components/     brand/ (logo), home/ (vídeo de fundo), upload/, quiz/ (carrossel), theme/ (tema) e ui/
 lib/            Cliente da API, sessionStorage, tema, regras de upload e formatação
 types/quiz.ts   Contrato da API (espelho do back)
 public/brand/   Robô do logo, em SVG
+public/bg/      Vídeo de fundo da home (AV1 e H.264) e o poster
 ```
+
+## Vídeo de fundo
+
+A home toca um loop de 17,7 s, sem áudio, em dois arquivos: `hero-loop.av1.mp4` (315 KB), para quem decodifica AV1, e `hero-loop.mp4` (509 KB, H.264), para os demais. O navegador escolhe pelo `type` e baixa só um. O poster, `hero-poster.webp` (24 KB), é o primeiro quadro do loop. Quem pede menos movimento no sistema vê só o poster e não baixa o vídeo.
+
+O original é um vídeo de 60 s e 7,8 MB, que não vai para o repositório. Para gerar os arquivos de novo com o [ffmpeg](https://ffmpeg.org/) (com `libx264`, `libsvtav1` e `libwebp`):
+
+```bash
+IN=original.mp4
+# Trecho de 29,4 s a 48,08 s. O fim se funde em 1 s com o começo, e o loop não tem emenda.
+FC="[0:v]split[a][b];[a]trim=30.4:48.08,setpts=PTS-STARTPTS[body];[b]trim=29.4:30.4,setpts=PTS-STARTPTS[head];[body][head]xfade=transition=fade:duration=1:offset=16.68,format=yuv420p[v]"
+COLOR="-colorspace smpte170m -color_primaries smpte170m -color_trc smpte170m"
+ffmpeg -i $IN -filter_complex "$FC" -map "[v]" -an -c:v libx264 -preset veryslow -crf 28 -g 442 -keyint_min 442 -sc_threshold 0 $COLOR -movflags +faststart public/bg/hero-loop.mp4
+ffmpeg -i $IN -filter_complex "$FC" -map "[v]" -an -c:v libsvtav1 -preset 4 -crf 47 -g 442 $COLOR -movflags +faststart public/bg/hero-loop.av1.mp4
+ffmpeg -ss 30.4 -i $IN -frames:v 1 -c:v libwebp -quality 60 public/bg/hero-poster.webp
+```
+
+- O trecho é o que tem o início e o fim mais parecidos, para a fusão quase não aparecer. Mudou o trecho? Mude os três tempos do filtro, o `-g` (duração × 25 quadros) e o `-ss` do poster, que precisa ser o primeiro quadro do loop.
+- Com esses CRFs, os dois arquivos ficam com qualidade parecida (VMAF 93 no H.264 e 94 no AV1), escondida pela camada por cima do vídeo.
+- Se o AV1 mudar de nível, atualize o `codecs` do `<source>` em `components/home/hero-video.tsx`.

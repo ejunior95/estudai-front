@@ -44,7 +44,8 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 ### Estrutura
 
 - **`app/layout.tsx`.** Define `lang="pt-BR"`, as fontes (Geist no texto e Poppins 600–800 em `font-display`), a metadata, o script do tema no `<head>`, o header com o logo e o `ThemeToggle`, e o rodapé.
-- **`app/page.tsx`.** Apresentação e `UploadForm`.
+- **`app/page.tsx`.** Apresentação e `UploadForm`, sobre o `HeroVideo`.
+- **`components/home/hero-video.tsx`.** Vídeo de fundo da home, com a camada de contraste e o botão de pausar. Os arquivos ficam em `public/bg/`, e a receita para gerá-los está no README.
 - **`app/simulado/page.tsx`.** Renderiza o `QuizView`.
 - **`components/upload/upload-form.tsx`.** Formulário de envio:
   - escolha de até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes;
@@ -109,6 +110,13 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `night` é para os blocos escuros da marca, que ficam escuros nos dois temas: resultado, parabéns e números. Sobre ele, o botão é `inverted`.
   - Emerald e rose servem só para acerto e erro, e nunca sozinhos: acompanham ícone e texto para leitor de tela.
   - Prefira as classes canônicas do Tailwind (`w-25`, não `w-[100px]`).
+- **Vídeo de fundo.**
+  - Sem áudio, em loop, `muted` e `playsInline`, com `aria-hidden`: é enfeite.
+  - O `media="(prefers-reduced-motion: no-preference)"` fica em cada `<source>`, e não num `motion-reduce:hidden`: sem fonte compatível, o navegador fica no poster e não baixa o vídeo. CSS só esconderia.
+  - A home oculta pelo `<Activity>` continua tocando com `display: none`. O `useLayoutEffect` do `HeroVideo` pausa na limpeza e retoma no setup, se o aluno não tiver pausado.
+  - O botão de pausar é exigência de acessibilidade (WCAG 2.2.2: movimento automático de mais de 5 s).
+  - A camada por cima do vídeo é `surface` a 90% onde há texto, para o contraste valer sobre qualquer quadro nos dois temas. Não a afine sem medir o contraste.
+  - Faça commit só dos arquivos otimizados. O original de 7,8 MB ficaria no histórico do git para sempre.
 - **Animações.**
   - Use `motion-safe:` nas animações e `motion-reduce:hidden` no que é só enfeite, como os confetes: quem pede menos movimento no sistema não as vê.
   - Para rolar a página via JS, use `behavior: scrollBehavior()`.
