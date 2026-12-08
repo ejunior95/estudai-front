@@ -40,14 +40,14 @@ export function QuizResult({ score, total, bestStreak, onRetry, titleRef }: Quiz
         >
           Resultado
         </h2>
-        <p className="mt-2 font-display text-5xl font-extrabold">
+        <p className="mt-2 font-display text-6xl font-extrabold">
           {score}
-          <span className="text-2xl text-white/60">/{total}</span>
+          <span className="text-3xl text-white/60">/{total}</span>
         </p>
         <p className="mt-1 text-lg font-semibold text-energy">{percent}% de acertos</p>
         {bestStreak >= 2 && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-white/80">
-            <FlameIcon className="size-4 text-energy" />
+            <FlameIcon className="size-8 text-energy" />
             Maior sequência: {plural(bestStreak, "acerto seguido", "acertos seguidos")}
           </p>
         )}

@@ -45,20 +45,20 @@ export function QuizProgress({ questions, answers, index, streak, onSelect }: Qu
           <Stat
             label="Acertos"
             value={correct}
-            icon={<CheckIcon className="size-4" />}
-            className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+            icon={<CheckIcon className="size-8" />}
+            className="bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-lg"
           />
           <Stat
             label="Erros"
             value={wrong}
-            icon={<XIcon className="size-4" />}
-            className="bg-rose-500/10 text-rose-700 dark:text-rose-300"
+            icon={<XIcon className="size-8" />}
+            className="bg-rose-500/30 text-rose-700 dark:text-rose-300 text-lg"
           />
           <Stat
             label="Acertos seguidos"
             value={streak}
-            icon={<FlameIcon className="size-4 text-energy" />}
-            className="bg-energy/15 text-ink"
+            icon={<FlameIcon className="size-8 text-energy" />}
+            className="bg-energy/30 text-ink text-lg"
           />
         </ul>
       </div>

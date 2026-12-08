@@ -82,7 +82,7 @@ export function QuestionCard({
       >
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-night font-display text-sm font-bold text-white"
+          className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-night font-display text-2xl font-bold text-white"
         >
           {number}
         </span>

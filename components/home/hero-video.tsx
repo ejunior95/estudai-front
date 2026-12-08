@@ -10,7 +10,13 @@ import { PauseIcon, PlayIcon } from "@/components/ui/icons";
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 /**
- * Vídeo de fundo da home, em loop, com uma camada na cor `surface` por cima
+ * Celular tem vídeo próprio. A media query só vale na escolha da fonte, no
+ * carregamento: redimensionar a janela depois não troca o vídeo.
+ */
+const MOBILE = `${MOTION_OK} and (max-width: 767px)`;
+
+/**
+ * Vídeo de fundo da home, em loop, quase transparente sobre o fundo `surface`
  * para manter o contraste do texto nos dois temas. Vai dentro de um contêiner
  * `relative isolate`, depois do conteúdo: o botão de pausar fica por último na
  * ordem do Tab.
@@ -34,7 +40,7 @@ export function HeroVideo() {
 
   return (
     <>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
+      <div aria-hidden="true" className="absolute h-full inset-0 -z-10 overflow-hidden">
         <video
           ref={videoRef}
           autoPlay
@@ -43,8 +49,15 @@ export function HeroVideo() {
           playsInline
           poster="/bg/hero-poster.webp"
           tabIndex={-1}
-          className="size-full object-cover"
+          // O contraste vem de uma máscara no próprio vídeo, sobre o fundo
+          // `surface`, e não de camadas por cima: assim o filtro não tem como
+          // desencontrar do vídeo ao redimensionar. Opacidade de 10% equivale a
+          // `surface` a 90% por cima; as máscaras se multiplicam (`intersect`).
+          // - Até lg: 10% em tudo, sumindo do fim para o rodapé.
+          // - Do lg em diante: 10% até a metade, subindo a 35% na borda direita.
+          className="block size-full object-cover mask-b-from-black/10 mask-b-from-75% lg:mask-b-from-black lg:mask-r-from-black/10 lg:mask-r-from-50% lg:mask-r-to-black/35"
         >
+          <source src="/bg/hero-loop-mobile.mp4" type="video/mp4" media={MOBILE} />
           <source
             src="/bg/hero-loop.av1.mp4"
             type='video/mp4; codecs="av01.0.04M.08"'
@@ -52,10 +65,6 @@ export function HeroVideo() {
           />
           <source src="/bg/hero-loop.mp4" type="video/mp4" media={MOTION_OK} />
         </video>
-        {/* 90% onde fica o texto, para o contraste valer sobre qualquer quadro. */}
-        <div className="absolute inset-0 bg-surface/90 lg:bg-transparent lg:bg-linear-to-r lg:from-surface/90 lg:from-50% lg:to-surface/65" />
-        {/* Funde o fim do vídeo com o fundo da página, antes do rodapé. */}
-        <div className="absolute inset-0 bg-linear-to-b from-transparent from-75% to-surface" />
       </div>
 
       <button
