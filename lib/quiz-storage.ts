@@ -36,7 +36,11 @@ function parseQuiz(raw: string | null): Quiz | null {
   try {
     const quiz = JSON.parse(raw) as Quiz | null;
     // O carrossel precisa de ao menos uma questão.
-    return Array.isArray(quiz?.questions) && quiz.questions.length > 0 ? quiz : null;
+    if (!Array.isArray(quiz?.questions) || quiz.questions.length === 0) return null;
+    // Simulados salvos antes do envio de vários arquivos só têm `sourceFileName`.
+    return Array.isArray(quiz.sourceFileNames)
+      ? quiz
+      : { ...quiz, sourceFileNames: [quiz.sourceFileName] };
   } catch {
     return null;
   }

@@ -22,11 +22,17 @@ export interface QuizQuestion {
 export interface Quiz {
   id: string;
   title: string;
+  /** Nomes dos arquivos enviados, na ordem do envio. */
+  sourceFileNames: string[];
+  /**
+   * @deprecated Use `sourceFileNames`. Os nomes unidos por ", "; o back mantém
+   * o campo para abas com o front antigo.
+   */
   sourceFileName: string;
   /** ISO 8601. */
   createdAt: string;
   difficulty: Difficulty;
-  /** O material era longo e só o início foi usado. */
+  /** O material era longo e só o início dos arquivos mais longos foi usado. */
   truncated: boolean;
   questions: QuizQuestion[];
 }

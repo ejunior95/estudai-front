@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_MB } from "@/lib/upload-rules";
+import { totalTooLargeMessage } from "@/lib/upload-rules";
 import type { Difficulty, Quiz } from "@/types/quiz";
 
 /**
@@ -19,13 +19,15 @@ export class ApiError extends Error {
 }
 
 export interface GenerateQuizInput {
-  file: File;
+  /** De 1 a `MAX_FILES`, já validados por `addFiles()`. */
+  files: readonly File[];
   questionCount: number;
   difficulty: Difficulty;
 }
 
 /**
- * Envia o material e recebe o simulado (`POST /quizzes`, multipart).
+ * Envia o material e recebe o simulado (`POST /quizzes`, multipart, com um
+ * campo `file` por arquivo).
  * Pode levar de segundos a alguns minutos: a IA gera as questões na hora.
  * Rejeita com `ApiError`, ou com o erro de abort quando `signal` cancela.
  */
@@ -34,7 +36,7 @@ export async function generateQuiz(
   signal?: AbortSignal,
 ): Promise<Quiz> {
   const body = new FormData();
-  body.append("file", input.file);
+  for (const file of input.files) body.append("file", file);
   body.append("questionCount", String(input.questionCount));
   body.append("difficulty", input.difficulty);
 
@@ -57,7 +59,7 @@ export async function generateQuiz(
 /** A API responde `{ statusCode, message, error }`, com `message` em pt-BR. */
 async function errorMessage(response: Response): Promise<string> {
   if (response.status === 413) {
-    return `O arquivo passa de ${MAX_UPLOAD_MB} MB. Envie uma parte do material por vez.`;
+    return totalTooLargeMessage();
   }
   if (response.status !== 500) {
     try {

@@ -190,13 +190,18 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
           {quiz.title}
         </h1>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/60">
-          <span className="break-all">Arquivo: {quiz.sourceFileName}</span>
+          <span className="break-all">
+            {quiz.sourceFileNames.length === 1 ? "Arquivo" : "Arquivos"}:{" "}
+            {quiz.sourceFileNames.join(", ")}
+          </span>
           <span>{plural(total, "questão", "questões")}</span>
           <span>Dificuldade: {DIFFICULTY_LABELS[quiz.difficulty]}</span>
         </p>
         {quiz.truncated && (
           <p className="mt-4 rounded-xl bg-energy/10 px-4 py-3 text-sm">
-            Seu material era longo, então as questões cobrem só a primeira parte dele.
+            {quiz.sourceFileNames.length === 1
+              ? "Seu material era longo, então as questões cobrem só a primeira parte dele."
+              : "Seu material era longo, então as questões cobrem só o início dos arquivos maiores."}{" "}
             Para treinar o restante, envie as outras partes separadamente.
           </p>
         )}

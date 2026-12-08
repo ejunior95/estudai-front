@@ -3,22 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { buttonClass } from "@/components/ui/button";
+import { XIcon } from "@/components/ui/icons";
 import { ApiError, generateQuiz } from "@/lib/api";
-import { formatFileSize } from "@/lib/format";
+import { formatFileSize, plural } from "@/lib/format";
 import { saveQuiz } from "@/lib/quiz-storage";
 import {
   ACCEPT_ATTRIBUTE,
+  addFiles,
   DEFAULT_QUESTION_COUNT,
   DIFFICULTY_OPTIONS,
+  fileExtension,
+  fileKey,
+  MAX_FILES,
+  MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
   QUESTION_COUNT_OPTIONS,
-  validateFile,
+  totalSize,
 } from "@/lib/upload-rules";
 import type { Difficulty } from "@/types/quiz";
 
 /** Mensagens enquanto a IA trabalha, pelos segundos decorridos. */
 const LOADING_MESSAGES = [
-  { from: 0, text: "Enviando o arquivo…" },
+  { from: 0, text: "Enviando o material…" },
   { from: 3, text: "Lendo o seu material…" },
   { from: 8, text: "A IA está criando as questões…" },
   { from: 30, text: "Revisando alternativas e explicações…" },
@@ -32,8 +38,9 @@ function loadingMessage(seconds: number): string {
 export function UploadForm() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [questionCount, setQuestionCount] = useState(DEFAULT_QUESTION_COUNT);
   const [difficulty, setDifficulty] = useState<Difficulty>("mixed");
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +48,9 @@ export function UploadForm() {
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const loading = startedAt !== null;
+  const full = files.length >= MAX_FILES;
+  const size = totalSize(files);
+  const sizePercent = Math.min(100, (size / MAX_UPLOAD_BYTES) * 100);
 
   // Cronômetro da geração.
   useEffect(() => {
@@ -51,22 +61,35 @@ export function UploadForm() {
     return () => window.clearInterval(timer);
   }, [startedAt]);
 
-  function selectFile(candidate: File | null | undefined) {
-    if (!candidate) return;
-    const problem = validateFile(candidate);
-    setError(problem);
-    setFile(problem ? null : candidate);
+  function selectFiles(candidates: FileList | null) {
+    if (!candidates?.length) return;
+    const selection = addFiles(files, Array.from(candidates));
+    setFiles(selection.files);
+    setError(selection.error);
+  }
+
+  function removeFile(index: number) {
+    // O foco vai para o botão do arquivo que ocupa o lugar do removido (ou do
+    // anterior, se era o último). Os itens têm `key`, então o botão focado
+    // continua o mesmo depois do render. Sem outros arquivos, vai para o input.
+    const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("button[data-remove]");
+    const neighbor = buttons?.[index + 1] ?? buttons?.[index - 1];
+    if (neighbor) neighbor.focus();
+    else inputRef.current?.focus();
+
+    setFiles(files.filter((_, i) => i !== index));
+    setError(null);
   }
 
   function handleDrop(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
     setDragging(false);
-    if (!loading) selectFile(event.dataTransfer.files.item(0));
+    if (!loading) selectFiles(event.dataTransfer.files);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || loading) return;
+    if (files.length === 0 || loading) return;
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -74,12 +97,11 @@ export function UploadForm() {
     setElapsed(0);
     setStartedAt(Date.now());
     try {
-      const quiz = await generateQuiz({ file, questionCount, difficulty }, controller.signal);
+      const quiz = await generateQuiz({ files, questionCount, difficulty }, controller.signal);
       saveQuiz(quiz);
       // Com Cache Components a página fica guardada (oculta) ao navegar:
       // limpa o formulário para quem voltar a ela.
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = "";
+      setFiles([]);
       router.push("/simulado");
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -93,9 +115,11 @@ export function UploadForm() {
 
   const dropzoneState = dragging
     ? "border-primary bg-primary/5"
-    : file
-      ? "border-primary-soft bg-primary/5"
-      : "border-ink/15 hover:border-primary-soft hover:bg-primary/5";
+    : full
+      ? "cursor-not-allowed border-ink/15 opacity-60"
+      : files.length > 0
+        ? "border-primary-soft hover:bg-primary/5"
+        : "border-ink/15 hover:border-primary-soft hover:bg-primary/5";
 
   return (
     <form
@@ -105,7 +129,7 @@ export function UploadForm() {
     >
       <h2 className="font-display text-xl font-bold">Gerar simulado</h2>
       <p className="mt-1 text-sm text-ink/60">
-        PDF, DOCX, DOC, TXT ou MD · até {MAX_UPLOAD_MB} MB
+        PDF, DOCX, DOC, TXT ou MD · até {MAX_FILES} arquivos e {MAX_UPLOAD_MB} MB no total
       </p>
 
       <label
@@ -116,19 +140,22 @@ export function UploadForm() {
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
-        className={`mt-6 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors has-focus-visible:border-primary ${dropzoneState} ${loading ? "pointer-events-none opacity-60" : ""}`}
+        className={`mt-6 flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 text-center transition-colors has-focus-visible:border-primary ${files.length > 0 ? "py-5" : "py-8"} ${dropzoneState} ${loading ? "pointer-events-none opacity-60" : ""}`}
       >
         <UploadIcon />
-        {file ? (
+        {full ? (
           <span>
-            <span className="block font-semibold break-all">{file.name}</span>
-            <span className="text-sm text-ink/60">
-              {formatFileSize(file.size)} · clique para trocar
-            </span>
+            <span className="block font-semibold">Limite de {MAX_FILES} arquivos atingido</span>
+            <span className="text-sm text-ink/60">remova um arquivo para trocar</span>
+          </span>
+        ) : files.length > 0 ? (
+          <span>
+            <span className="block font-semibold">Arraste mais arquivos aqui</span>
+            <span className="text-sm text-ink/60">ou clique para adicionar</span>
           </span>
         ) : (
           <span>
-            <span className="block font-semibold">Arraste o arquivo aqui</span>
+            <span className="block font-semibold">Arraste os arquivos aqui</span>
             <span className="text-sm text-ink/60">ou clique para escolher</span>
           </span>
         )}
@@ -136,12 +163,70 @@ export function UploadForm() {
           id="material"
           ref={inputRef}
           type="file"
+          multiple
           accept={ACCEPT_ATTRIBUTE}
-          disabled={loading}
-          onChange={(event) => selectFile(event.target.files?.item(0))}
+          disabled={loading || full}
+          onChange={(event) => {
+            selectFiles(event.target.files);
+            // Zera a escolha: assim, escolher de novo um arquivo removido dispara o onChange.
+            event.target.value = "";
+          }}
           className="sr-only"
         />
       </label>
+
+      {/* Fora do <label>: os botões de remover não podem abrir o seletor. */}
+      {files.length > 0 && (
+        <div className="mt-4">
+          <ul ref={listRef} aria-label="Arquivos selecionados" className="flex flex-col gap-2">
+            {files.map((file, index) => (
+              <li
+                key={fileKey(file)}
+                className="flex items-center gap-3 rounded-xl border border-ink/10 bg-surface px-3 py-2.5"
+              >
+                <span className="w-12 shrink-0 rounded-md bg-primary/10 py-1 text-center text-xs font-bold text-primary uppercase dark:text-primary-soft">
+                  {fileExtension(file.name)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold break-all">{file.name}</span>
+                  <span className="text-xs text-ink/60">{formatFileSize(file.size)}</span>
+                </span>
+                <button
+                  type="button"
+                  data-remove
+                  onClick={() => removeFile(index)}
+                  disabled={loading}
+                  aria-label={`Remover ${file.name}`}
+                  className="shrink-0 rounded-lg p-2 text-ink/60 transition-colors hover:bg-ink/5 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <XIcon className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex items-center gap-3 text-xs text-ink/60 tabular-nums">
+            <span>
+              {files.length} de {plural(MAX_FILES, "arquivo", "arquivos")}
+            </span>
+            {/* Só enfeite: o texto ao lado já diz o total. */}
+            <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink/10">
+              <span
+                className={`block h-full rounded-full transition-[width] motion-reduce:transition-none ${sizePercent > 80 ? "bg-energy" : "bg-primary"}`}
+                style={{ width: `${sizePercent}%` }}
+              />
+            </span>
+            <span>
+              {formatFileSize(size)} de {MAX_UPLOAD_MB} MB
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Anuncia a seleção ao leitor de tela; a lista acima é a versão visual. */}
+      <p role="status" className="sr-only">
+        {files.length > 0 &&
+          `${plural(files.length, "arquivo selecionado", "arquivos selecionados")}, ${formatFileSize(size)} de ${MAX_UPLOAD_MB} MB.`}
+      </p>
 
       <div className="mt-5 grid grid-cols-2 gap-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium">
@@ -204,7 +289,11 @@ export function UploadForm() {
           </button>
         </div>
       ) : (
-        <button type="submit" disabled={!file} className={buttonClass("primary", "mt-6 w-full")}>
+        <button
+          type="submit"
+          disabled={files.length === 0}
+          className={buttonClass("primary", "mt-6 w-full")}
+        >
           Gerar simulado
         </button>
       )}

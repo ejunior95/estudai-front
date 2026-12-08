@@ -47,7 +47,8 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 - **`app/page.tsx`.** Apresentação e `UploadForm`.
 - **`app/simulado/page.tsx`.** Renderiza o `QuizView`.
 - **`components/upload/upload-form.tsx`.** Formulário de envio:
-  - escolha do arquivo por clique ou arrastando;
+  - escolha de até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes;
+  - lista dos arquivos com remoção, e o total usado de `MAX_UPLOAD_MB`;
   - validação, número de questões e dificuldade;
   - carregamento com cronômetro e botão cancelar.
 - **`components/quiz/`.** O simulado, em carrossel:
@@ -66,7 +67,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `quiz-storage.ts`: `saveQuiz()` e `useStoredQuiz()`.
   - `theme.ts`: o script do tema e as funções que leem, gravam e aplicam o tema.
   - `motion.ts`: `scrollBehavior()`, que respeita "reduzir movimento".
-  - `upload-rules.ts`: formatos, limites e opções.
+  - `upload-rules.ts`: formatos, limites (`MAX_FILES` e `MAX_UPLOAD_MB`, o total do envio), opções e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
   - `format.ts`: tamanho de arquivo e plural.
 - **`types/quiz.ts`.** Espelho do `QuizResponse` do back. Mude os dois juntos.
 
@@ -96,6 +97,8 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - A URL vem de `NEXT_PUBLIC_API_URL`. O padrão é `http://localhost:3001/api`, e valor vazio conta como não definido. Em produção, o valor é o domínio do Railway, definido na Vercel (veja "Deploy (Vercel)").
   - Essa variável vai para o bundle do navegador: nunca ponha segredo em variável `NEXT_PUBLIC_`.
   - Falhas viram `ApiError`, com mensagem em pt-BR pronta para a tela. A API já manda `message` em pt-BR.
+  - `generateQuiz()` manda um campo `file` por arquivo.
+  - Use `sourceFileNames`, não `sourceFileName` (depreciado). `parseQuiz()` completa `sourceFileNames` em simulados salvos antes da mudança.
 - **Hidratação.**
   - O `suppressHydrationWarning` em `<html>` e `<body>` é proposital. O script do tema põe `data-theme` no `<html>` antes da hidratação, e extensões do navegador mudam os atributos dos dois; o ColorZilla, por exemplo, injeta `cz-shortcut-listen`.
   - Ele vale só para os atributos desses dois elementos. Não use em outros lugares para esconder bugs.
@@ -118,6 +121,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - não chame `setState` direto no corpo de um effect.
 - **Acessibilidade.**
   - O input de arquivo fica `sr-only` dentro de um `<label>`, com foco visível via `has-focus-visible:`.
+  - A lista de arquivos fica fora do `<label>`, para os botões de remover não abrirem o seletor. Cada botão tem `aria-label` com o nome do arquivo. Ao remover, o foco vai para o arquivo seguinte (ou o anterior) e, sem arquivos, para o input. Uma região `role="status"` anuncia a seleção.
   - Erros usam `role="alert"`, e o carregamento usa `role="status"`.
   - Cada questão é um `<article>` rotulado pelo enunciado, um `<h2>`.
   - As alternativas são botões, não radios. Com radios, as setas do teclado marcariam uma alternativa, e marcar já é responder.
@@ -134,7 +138,7 @@ Em produção, o front roda na Vercel e fala direto com o back no Railway. A vis
 - **Build.** O valor da variável entra no bundle no `next build`. Mudá-la no painel da Vercel exige um novo deploy; o deploy atual continua com o valor antigo. Configure a variável por ambiente (Production e Preview) e confira para qual back cada um aponta.
 - **Segredos.** Nenhum. Não ponha a chave da DeepSeek nem outro segredo em variável da Vercel: ela iria para o navegador ou para o build.
 - **CORS e previews.** O back só aceita as origens listadas em `FRONTEND_URL`. Um domínio novo, ou a URL de um preview, só funciona depois de entrar nessa lista, no Railway. Sem isso, o upload falha com a mensagem de erro de conexão.
-- **Limite de upload.** `MAX_UPLOAD_MB` em `lib/upload-rules.ts` é constante no código: mudar o valor exige um novo deploy do front, junto com a variável do back no Railway.
+- **Limite de upload.** `MAX_UPLOAD_MB` (total do envio) e `MAX_FILES` em `lib/upload-rules.ts` são constantes no código: mudar os valores exige um novo deploy do front, junto com o back (a variável `MAX_UPLOAD_MB` no Railway e `MAX_FILES` em `quizzes.schemas.ts`).
 - **Node.** A Vercel usa a versão configurada no projeto. O Next 16 exige Node 20.9 ou mais recente.
 - **Requisição longa.** A geração do simulado pode levar minutos. O front mostra o cronômetro e deixa cancelar; não adicione timeout curto no `fetch` de `lib/api.ts`.
 
