@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import type { Quiz } from "@/types/quiz";
 
 /**
- * O simulado atual fica no sessionStorage da aba (o MVP não tem banco):
+ * O simulado atual fica no sessionStorage da aba (não há banco de dados):
  * sobrevive a um refresh e some quando a aba é fechada.
  */
 const STORAGE_KEY = "estudai:simulado-atual";
@@ -34,7 +34,9 @@ export function useStoredQuiz(): Quiz | null | undefined {
 function parseQuiz(raw: string | null): Quiz | null {
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as Quiz;
+    const quiz = JSON.parse(raw) as Quiz | null;
+    // O carrossel precisa de ao menos uma questão.
+    return Array.isArray(quiz?.questions) && quiz.questions.length > 0 ? quiz : null;
   } catch {
     return null;
   }

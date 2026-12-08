@@ -1,17 +1,85 @@
 @import "tailwindcss";
 
 /*
+ * Tema escuro: `data-theme="dark"` no <html>. O script de lib/theme.ts o aplica
+ * antes da primeira pintura, e o ThemeToggle o mantém depois.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
  * Paleta EstudAI (referência: logo). Use as classes geradas pelo Tailwind
- * (`bg-primary`, `text-ink`, `border-primary-soft`, ...) em vez de hex no JSX.
+ * (`bg-primary`, `text-ink`, `bg-card`, ...) em vez de hex no JSX.
+ * `ink`, `night`, `surface` e `card` mudam de valor no tema escuro (veja
+ * `@layer base`): com eles, quase nada precisa de `dark:`.
  */
 @theme {
-  --color-ink: #0d112a; /* Azul Noite: texto e superfícies escuras */
+  --color-ink: #0d112a; /* Azul Noite: texto (claro no tema escuro) */
+  --color-night: #0d112a; /* Azul Noite: blocos escuros da marca, escuros nos dois temas */
   --color-primary: #6c3ff5; /* Roxo Principal: ações e destaques da marca */
   --color-primary-strong: #5527e0; /* hover/pressed do primário (derivado) */
-  --color-primary-soft: #a78bfa; /* Roxo Claro: bordas e fundos suaves */
+  --color-primary-soft: #a78bfa; /* Roxo Claro: bordas e texto roxo no tema escuro */
   --color-accent: #06b6d4; /* Azul Destaque: informação e progresso */
   --color-energy: #f59e0b; /* Amarelo Energia: conquistas e avisos leves */
   --color-surface: #f8fafc; /* Cinza Claro: fundo das páginas */
+  --color-card: #ffffff; /* cartões, header e campos */
+
+  --animate-slide-in-next: slide-in-next 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-prev: slide-in-prev 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise-in: rise-in 250ms ease-out;
+  --animate-pop-in: pop-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-wiggle: wiggle 700ms ease-in-out 150ms;
+  --animate-confetti: confetti 1000ms cubic-bezier(0.15, 0.75, 0.35, 1) both;
+
+  @keyframes slide-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(2.5rem);
+    }
+  }
+  @keyframes slide-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-2.5rem);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.75rem) scale(0.9);
+    }
+  }
+  @keyframes wiggle {
+    25% {
+      transform: rotate(-10deg);
+    }
+    50% {
+      transform: rotate(8deg);
+    }
+    75% {
+      transform: rotate(-4deg);
+    }
+  }
+  /* Cada confete define --confetti-x, --confetti-y e --confetti-rotate. */
+  @keyframes confetti {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+    }
+    15% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--confetti-x) - 50%), calc(var(--confetti-y) - 50%))
+        rotate(var(--confetti-rotate));
+    }
+  }
 }
 
 @theme inline {
@@ -20,6 +88,18 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ink: #e7e9f7;
+    --color-night: #1d1b4b;
+    --color-surface: #0a0d22;
+    --color-card: #131838;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;

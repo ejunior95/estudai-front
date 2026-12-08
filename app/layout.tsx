@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Poppins } from "next/font/google";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geist = Geist({
@@ -25,9 +27,10 @@ export const metadata: Metadata = {
     "Envie seu material de estudo e receba um simulado de múltipla escolha gerado por IA, com correção e explicações.",
 };
 
-// suppressHydrationWarning em <html> e <body>: extensões do navegador (ex.:
-// ColorZilla, com cz-shortcut-listen) injetam atributos neles antes da
-// hidratação. Só vale para os atributos desses dois elementos, não para os filhos.
+// suppressHydrationWarning em <html> e <body>: o script do tema põe
+// `data-theme` no <html>, e extensões do navegador (ex.: ColorZilla, com
+// cz-shortcut-listen) injetam atributos nos dois antes da hidratação. Só vale
+// para os atributos desses dois elementos, não para os filhos.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -35,24 +38,26 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geist.variable} ${poppins.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        {/* Aplica o tema antes da primeira pintura (veja lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body
         className="flex min-h-full flex-col bg-surface font-sans text-ink"
         suppressHydrationWarning
       >
-        <header className="sticky top-0 z-20 border-b border-ink/5 bg-white/85 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-ink/5 bg-card/85 backdrop-blur dark:border-ink/10">
           <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
             <Link href="/" aria-label="EstudAI, página inicial">
               <Logo size="sm" />
             </Link>
-            <span className="rounded-full bg-energy/15 px-3 py-1 text-xs font-semibold text-ink/80">
-              MVP
-            </span>
+            <ThemeToggle />
           </div>
         </header>
 
         <main className="flex flex-1 flex-col">{children}</main>
 
-        <footer className="px-4 py-6 text-center text-sm text-ink/50">
+        <footer className="px-4 py-6 text-center text-sm text-ink/60">
           As questões são geradas por IA e podem conter erros. Confira sempre
           com o seu material.
         </footer>

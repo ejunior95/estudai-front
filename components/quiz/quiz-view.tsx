@@ -2,14 +2,36 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { QuestionCard } from "@/components/quiz/question-card";
+import { QuizProgress } from "@/components/quiz/quiz-progress";
 import { QuizResult } from "@/components/quiz/quiz-result";
-import { buttonClass } from "@/components/ui/button";
+import { StreakCelebration, type Celebration } from "@/components/quiz/streak-celebration";
+import { buttonClass, type ButtonVariant } from "@/components/ui/button";
+import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import { plural } from "@/lib/format";
+import { scrollBehavior } from "@/lib/motion";
 import { useStoredQuiz } from "@/lib/quiz-storage";
 import { DIFFICULTY_LABELS } from "@/lib/upload-rules";
-import type { OptionId, Quiz } from "@/types/quiz";
+import type { OptionId, Quiz, QuizQuestion } from "@/types/quiz";
+
+/** A cada quantos acertos seguidos o aluno recebe parabéns. */
+const STREAK_MILESTONE = 3;
+const CELEBRATION_MS = 3500;
+/** Deslize horizontal mínimo, em px, para trocar de questão no toque. */
+const SWIPE_MIN_DISTANCE = 60;
+
+interface AnswerEntry {
+  questionId: number;
+  optionId: OptionId;
+  correct: boolean;
+}
+
+interface Position {
+  index: number;
+  /** Lado de onde a questão entra na animação. */
+  direction: "next" | "prev";
+}
 
 /** O simulado salvo pela tela de upload (sessionStorage). */
 export function QuizView() {
@@ -20,41 +42,150 @@ export function QuizView() {
   return <QuizRunner key={quiz.id} quiz={quiz} />;
 }
 
+/**
+ * O simulado em carrossel: uma questão por vez, com a correção assim que o
+ * aluno escolhe a alternativa e parabéns a cada 3 acertos seguidos.
+ */
 function QuizRunner({ quiz }: { quiz: Quiz }) {
-  const [answers, setAnswers] = useState<Partial<Record<number, OptionId>>>({});
-  const [submitted, setSubmitted] = useState(false);
+  const { questions } = quiz;
+  const total = questions.length;
+  // Na ordem em que o aluno respondeu: é ela que conta para a sequência.
+  const [log, setLog] = useState<AnswerEntry[]>([]);
+  const [position, setPosition] = useState<Position>({ index: 0, direction: "next" });
+  const [finished, setFinished] = useState(false);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const carouselRef = useRef<HTMLElement>(null);
+  const resultTitleRef = useRef<HTMLHeadingElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
-  const total = quiz.questions.length;
-  const answered = quiz.questions.filter((question) => answers[question.id]).length;
-  const score = quiz.questions.filter(
-    (question) => answers[question.id] === question.correctOptionId,
-  ).length;
+  const { index, direction } = position;
+  const question = questions[index];
+  const answers = new Map(log.map((entry) => [entry.questionId, entry.optionId]));
+  const score = log.filter((entry) => entry.correct).length;
+  const isLast = index === total - 1;
 
-  function finish(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const missing = total - answered;
+  // Os parabéns somem sozinhos.
+  useEffect(() => {
+    if (!celebration) return;
+    const timer = window.setTimeout(() => setCelebration(null), CELEBRATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [celebration]);
+
+  // As setas do teclado trocam de questão (fora de campos de texto).
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    if (
+      event.target instanceof Element &&
+      event.target.closest("input, select, textarea, [contenteditable]")
+    ) {
+      return;
+    }
+    if (event.key === "ArrowRight") goTo(index + 1);
+    if (event.key === "ArrowLeft") goTo(index - 1);
+  });
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  function focusQuestion() {
+    carouselRef.current
+      ?.querySelector<HTMLElement>("[data-question-title]")
+      ?.focus({ preventScroll: true });
+  }
+
+  function goTo(target: number) {
+    if (target < 0 || target >= total || target === index) return;
+    setPosition({ index: target, direction: target > index ? "next" : "prev" });
+    // Depois da troca: traz o topo do carrossel de volta, se ele ficou acima da
+    // tela, e põe o foco no enunciado novo, que o leitor de tela lê.
+    requestAnimationFrame(() => {
+      const carousel = carouselRef.current;
+      if (!carousel) return;
+      const margin = parseFloat(getComputedStyle(carousel).scrollMarginTop) || 0;
+      if (carousel.getBoundingClientRect().top < margin) {
+        carousel.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+      }
+      focusQuestion();
+    });
+  }
+
+  function answer(target: QuizQuestion, optionId: OptionId) {
+    if (finished || answers.has(target.id)) return;
+    const correct = optionId === target.correctOptionId;
+    const nextLog = [...log, { questionId: target.id, optionId, correct }];
+    setLog(nextLog);
+    const nextStreak = currentStreak(nextLog);
+    if (correct && nextStreak % STREAK_MILESTONE === 0) {
+      setCelebration({ id: nextLog.length, streak: nextStreak });
+    }
+  }
+
+  function finish() {
+    const missing = total - log.length;
     if (
       missing > 0 &&
       !window.confirm(
-        `Você deixou ${plural(missing, "questão", "questões")} sem resposta. Finalizar mesmo assim?`,
+        `Você deixou ${plural(missing, "questão", "questões")} sem resposta. Ver o resultado mesmo assim?`,
       )
     ) {
       return;
     }
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFinished(true);
+    setCelebration(null);
+    // A revisão começa pela primeira questão.
+    setPosition({ index: 0, direction: "prev" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    requestAnimationFrame(() => resultTitleRef.current?.focus({ preventScroll: true }));
   }
 
   function retry() {
-    setAnswers({});
-    setSubmitted(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setLog([]);
+    setFinished(false);
+    setCelebration(null);
+    setPosition({ index: 0, direction: "next" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    requestAnimationFrame(focusQuestion);
   }
+
+  // Deslize no toque. Com `touch-pan-y`, o navegador cuida da rolagem vertical
+  // e o gesto horizontal chega aqui.
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    swipeStart.current =
+      event.pointerType === "touch" && event.isPrimary
+        ? { x: event.clientX, y: event.clientY }
+        : null;
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) >= SWIPE_MIN_DISTANCE && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(index + (dx < 0 ? 1 : -1));
+    }
+  }
+
+  const next: { label: string; variant: ButtonVariant; arrow: boolean; onClick: () => void } =
+    finished
+      ? { label: "Próxima", variant: "secondary", arrow: true, onClick: () => goTo(index + 1) }
+      : log.length === total || isLast
+        ? { label: "Ver resultado", variant: "primary", arrow: false, onClick: finish }
+        : answers.has(question.id)
+          ? { label: "Próxima", variant: "primary", arrow: true, onClick: () => goTo(index + 1) }
+          : { label: "Pular", variant: "secondary", arrow: true, onClick: () => goTo(index + 1) };
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <header>
-        <p className="text-sm font-semibold tracking-wide text-primary uppercase">Simulado</p>
+        <p className="text-sm font-semibold tracking-wide text-primary uppercase dark:text-primary-soft">
+          Simulado
+        </p>
         <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
           {quiz.title}
         </h1>
@@ -71,61 +202,104 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
         )}
       </header>
 
-      {submitted && <QuizResult score={score} total={total} onRetry={retry} />}
-
-      <form onSubmit={finish} className="mt-8 space-y-5">
-        {quiz.questions.map((question, index) => (
-          <QuestionCard
-            key={question.id}
-            number={index + 1}
-            question={question}
-            selected={answers[question.id]}
-            revealed={submitted}
-            onSelect={(optionId) =>
-              setAnswers((current) => ({ ...current, [question.id]: optionId }))
-            }
-          />
-        ))}
-
-        {!submitted && (
-          <div className="sticky bottom-4 z-10 flex items-center gap-4 rounded-2xl border border-ink/5 bg-white/95 p-4 shadow-lg backdrop-blur">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">
-                {answered} de {total} respondidas
-              </p>
-              <div
-                role="progressbar"
-                aria-label="Questões respondidas"
-                aria-valuemin={0}
-                aria-valuemax={total}
-                aria-valuenow={answered}
-                className="mt-2 h-2 overflow-hidden rounded-full bg-ink/5"
-              >
-                <div
-                  className="h-full rounded-full bg-accent transition-all"
-                  style={{ width: `${(answered / total) * 100}%` }}
-                />
-              </div>
-            </div>
-            <button type="submit" className={buttonClass("primary")}>
-              Finalizar
-            </button>
-          </div>
-        )}
-      </form>
-
-      {submitted && (
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={retry} className={buttonClass("secondary")}>
-            Refazer simulado
-          </button>
-          <Link href="/" className={buttonClass("primary")}>
-            Novo simulado
-          </Link>
-        </div>
+      {finished && (
+        <QuizResult
+          score={score}
+          total={total}
+          bestStreak={longestStreak(log)}
+          onRetry={retry}
+          titleRef={resultTitleRef}
+        />
       )}
+
+      <section
+        ref={carouselRef}
+        aria-label={finished ? "Revisão das questões" : "Questões"}
+        className="mt-8 scroll-mt-20"
+      >
+        <QuizProgress
+          questions={questions}
+          answers={answers}
+          index={index}
+          streak={currentStreak(log)}
+          onSelect={goTo}
+        />
+
+        <div
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            swipeStart.current = null;
+          }}
+          className="-mx-2 mt-4 touch-pan-y touch-pinch-zoom overflow-x-clip px-2"
+        >
+          <div
+            key={question.id}
+            className={
+              direction === "next"
+                ? "motion-safe:animate-slide-in-next"
+                : "motion-safe:animate-slide-in-prev"
+            }
+          >
+            <QuestionCard
+              number={index + 1}
+              total={total}
+              question={question}
+              answer={answers.get(question.id)}
+              finished={finished}
+              onAnswer={(optionId) => answer(question, optionId)}
+            />
+          </div>
+        </div>
+
+        <nav
+          aria-label="Navegação entre as questões"
+          className="sticky bottom-4 z-10 mt-5 flex items-center gap-3 rounded-2xl border border-ink/5 bg-card/95 p-3 shadow-lg backdrop-blur dark:border-ink/10"
+        >
+          <button
+            type="button"
+            onClick={() => goTo(index - 1)}
+            disabled={index === 0}
+            className={buttonClass("secondary")}
+          >
+            <ArrowLeftIcon className="size-5" />
+            <span className="max-sm:sr-only">Anterior</span>
+          </button>
+          <p className="flex-1 text-center text-sm leading-tight text-ink/60 tabular-nums">
+            {finished ? "Revisão" : `${log.length} de ${total} respondidas`}
+          </p>
+          <button
+            type="button"
+            onClick={next.onClick}
+            disabled={finished && isLast}
+            className={buttonClass(next.variant)}
+          >
+            {next.label}
+            {next.arrow && <ArrowRightIcon className="size-5" />}
+          </button>
+        </nav>
+      </section>
+
+      <StreakCelebration celebration={celebration} />
     </div>
   );
+}
+
+/** Acertos seguidos no fim da lista de respostas. */
+function currentStreak(log: AnswerEntry[]): number {
+  let streak = 0;
+  for (let i = log.length - 1; i >= 0 && log[i].correct; i--) streak++;
+  return streak;
+}
+
+function longestStreak(log: AnswerEntry[]): number {
+  let best = 0;
+  let run = 0;
+  for (const entry of log) {
+    run = entry.correct ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
 }
 
 function EmptyState() {
@@ -148,12 +322,13 @@ function QuizSkeleton() {
     <div
       aria-busy="true"
       aria-label="Carregando o simulado"
-      className="mx-auto w-full max-w-3xl animate-pulse px-4 py-12 sm:px-6"
+      className="mx-auto w-full max-w-3xl animate-pulse px-4 py-8 sm:px-6 sm:py-12"
     >
       <div className="h-4 w-24 rounded bg-ink/10" />
       <div className="mt-3 h-9 w-2/3 rounded bg-ink/10" />
-      <div className="mt-8 h-48 rounded-2xl bg-ink/5" />
-      <div className="mt-5 h-48 rounded-2xl bg-ink/5" />
+      <div className="mt-3 h-4 w-1/2 rounded bg-ink/5" />
+      <div className="mt-8 h-6 rounded bg-ink/5" />
+      <div className="mt-4 h-80 rounded-2xl bg-ink/5" />
     </div>
   );
 }
