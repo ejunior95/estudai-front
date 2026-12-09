@@ -283,7 +283,7 @@ export function UploadForm() {
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className={buttonClass("ghost", "mt-3 w-full py-2 text-sm")}
+            className={buttonClass("secondary", "mt-3 w-full py-2 text-sm cursor-pointer text-red-500 border-red-500 hover:border-red-500 hover:bg-red-500/5")}
           >
             Cancelar
           </button>
@@ -292,7 +292,7 @@ export function UploadForm() {
         <button
           type="submit"
           disabled={files.length === 0}
-          className={buttonClass("primary", "mt-6 w-full")}
+          className={buttonClass("primary", "mt-6 w-full *:py-3 text-lg cursor-pointer")}
         >
           Gerar simulado
         </button>
