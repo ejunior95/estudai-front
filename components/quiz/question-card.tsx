@@ -1,5 +1,6 @@
-import { useRef, type ReactNode, type Ref } from "react";
-import { CheckIcon, LightbulbIcon, XIcon } from "@/components/ui/icons";
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { BookIcon, CheckIcon, LightbulbIcon, XIcon } from "@/components/ui/icons";
+import { splitStatement } from "@/lib/key-terms";
 import { scrollBehavior } from "@/lib/motion";
 import type { OptionId, QuizQuestion } from "@/types/quiz";
 
@@ -39,9 +40,27 @@ const OPTION_STYLES: Record<OptionState, { box: string; letter: string }> = {
 };
 
 /**
+ * Depois de abrir ou fechar o painel de um termo, os toques nas alternativas
+ * são ignorados por este tempo. Fechar sobe as alternativas para o lugar do
+ * botão de fechar, e o segundo toque de um duplo toque cairia numa delas, que
+ * trava a resposta.
+ */
+const PANEL_TAP_GUARD_MS = 500;
+
+/**
+ * O termo-chave no enunciado. É um botão, que não quebra linha no meio do
+ * texto: por isso o back limita o tamanho do termo. `primary` marca o termo, e
+ * `accent` fica com a dica.
+ */
+const TERM_BUTTON =
+  "-mx-0.5 cursor-pointer rounded-md bg-primary/10 px-0.5 text-left underline decoration-primary decoration-dotted decoration-2 underline-offset-4 transition-colors hover:bg-primary/20 aria-expanded:bg-primary/20 aria-expanded:decoration-solid dark:decoration-primary-soft";
+
+/**
  * Uma questão. Sem resposta, as alternativas são botões; ao escolher uma, a
  * questão trava e mostra a correção com a explicação. Antes disso, o aluno
- * pode abrir a dica, que fica aberta dali em diante.
+ * pode abrir a dica, que fica aberta dali em diante. Os termos-chave do
+ * enunciado abrem a explicação num painel entre o enunciado e as alternativas,
+ * antes e depois da resposta.
  */
 export function QuestionCard({
   number,
@@ -58,13 +77,26 @@ export function QuestionCard({
   const revealed = answer !== undefined || finished;
   const titleId = `questao-${question.id}`;
 
+  // O termo aberto, pelo texto (cada um aparece uma vez no enunciado). O cartão
+  // remonta a cada questão, então o painel fecha sozinho ao trocar de questão.
+  const [openTermText, setOpenTermText] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  // Quando o painel abriu ou fechou, pelo `timeStamp` do evento (o React Compiler
+  // não aceita `performance.now()` aqui, e o do evento está na mesma escala).
+  const panelChangedAt = useRef(-Infinity);
+  const parts = splitStatement(question.statement, question.keyTerms);
+  const openTerm = parts.find((part) => part.keyTerm?.term === openTermText)?.keyTerm;
+  const panelId = `explicacao-${question.id}`;
+
   function stateOf(optionId: OptionId): OptionState {
     if (!revealed) return "idle";
     if (optionId === question.correctOptionId) return "correct";
     return optionId === answer ? "wrong" : "dimmed";
   }
 
-  function choose(optionId: OptionId) {
+  function choose(optionId: OptionId, timeStamp: number) {
+    if (timeStamp - panelChangedAt.current < PANEL_TAP_GUARD_MS) return;
     onAnswer(optionId);
     // O botão clicado some com a resposta: o foco vai para a correção, que
     // também entra na tela (no celular ela fica abaixo das alternativas).
@@ -88,9 +120,40 @@ export function QuestionCard({
     });
   }
 
+  function toggleTerm(term: string, button: HTMLButtonElement, timeStamp: number) {
+    panelChangedAt.current = timeStamp;
+    if (openTermText === term) {
+      setOpenTermText(null);
+      return;
+    }
+    openerRef.current = button;
+    setOpenTermText(term);
+    // O foco fica no termo, que continua na tela. O painel só entra na tela:
+    // no celular ele pode ficar atrás da barra de baixo.
+    requestAnimationFrame(() => {
+      panelRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+    });
+  }
+
+  function closePanel(timeStamp: number) {
+    panelChangedAt.current = timeStamp;
+    // O botão de fechar some com o painel: o foco volta ao termo que o abriu.
+    if (panelRef.current?.contains(document.activeElement)) {
+      openerRef.current?.focus({ preventScroll: true });
+    }
+    setOpenTermText(null);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape" || openTermText === null) return;
+    event.preventDefault();
+    closePanel(event.timeStamp);
+  }
+
   return (
     <article
       aria-labelledby={titleId}
+      onKeyDown={handleKeyDown}
       className="rounded-2xl border border-ink/5 bg-card p-5 shadow-sm sm:p-6 dark:border-ink/10"
     >
       <h2
@@ -109,9 +172,61 @@ export function QuestionCard({
           <span className="sr-only">
             Questão {number} de {total}:{" "}
           </span>
-          {question.statement}
+          {parts.map((part, partIndex) => {
+            const { keyTerm } = part;
+            if (!keyTerm) return <Fragment key={partIndex}>{part.text}</Fragment>;
+            return (
+              <button
+                key={partIndex}
+                type="button"
+                aria-expanded={openTermText === keyTerm.term}
+                aria-controls={panelId}
+                onClick={(event) =>
+                  toggleTerm(keyTerm.term, event.currentTarget, event.timeStamp)
+                }
+                className={TERM_BUTTON}
+              >
+                {part.text}
+              </button>
+            );
+          })}
         </span>
       </h2>
+
+      {/* Sempre montado, para o aria-controls apontar para algo que existe e o
+          role="status" anunciar a explicação sem tirar o foco do termo. Fica
+          fora do <h2>: lá, o texto entraria no nome do <article>. */}
+      <div
+        ref={panelRef}
+        id={panelId}
+        className={
+          openTerm
+            ? "mt-4 flex scroll-mb-28 items-start gap-2 rounded-xl border border-primary/25 bg-primary/10 p-4 motion-safe:animate-rise-in"
+            : "scroll-mb-28"
+        }
+      >
+        <div role="status" className="min-w-0 flex-1">
+          {openTerm && (
+            <>
+              <p className="flex items-center gap-2 font-semibold">
+                <BookIcon className="size-5 shrink-0 text-primary dark:text-primary-soft" />
+                {openTerm.term}
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed">{openTerm.definition}</p>
+            </>
+          )}
+        </div>
+        {openTerm && (
+          <button
+            type="button"
+            onClick={(event) => closePanel(event.timeStamp)}
+            aria-label="Fechar explicação"
+            className="-mt-1 -mr-1 shrink-0 cursor-pointer rounded-lg p-1.5 text-ink/60 transition-colors hover:bg-primary/10 hover:text-ink"
+          >
+            <XIcon className="size-5" />
+          </button>
+        )}
+      </div>
 
       <ul className="mt-5 space-y-2">
         {question.options.map((option) => {
@@ -143,7 +258,7 @@ export function QuestionCard({
               ) : (
                 <button
                   type="button"
-                  onClick={() => choose(option.id)}
+                  onClick={(event) => choose(option.id, event.timeStamp)}
                   className={`${OPTION_BASE} ${styles.box}`}
                 >
                   {content}

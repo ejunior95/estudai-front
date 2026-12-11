@@ -54,7 +54,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `topic-field.tsx`: o assunto, de `MIN_TOPIC_CHARS` a `MAX_TOPIC_CHARS` (3 a 300) caracteres, com contador e o aviso de que a IA usa conhecimento geral. Enter envia e Shift+Enter quebra a linha.
 - **`components/quiz/`.** O simulado, em carrossel:
   - `quiz-view.tsx`: lê o simulado salvo e a tentativa, mostra os estados de carregamento e vazio e conduz o carrossel (navegação, respostas, dicas, sequência de acertos e resultado). Depois de finalizar, mostra o resultado, os vídeos e a revisão, nessa ordem;
-  - `question-card.tsx`: uma questão. A alternativa escolhida trava a questão e mostra a correção com a explicação. Antes de responder, o aluno pode abrir a dica;
+  - `question-card.tsx`: uma questão. A alternativa escolhida trava a questão e mostra a correção com a explicação. Antes de responder, o aluno pode abrir a dica. Os termos-chave do enunciado são botões que abrem a explicação num painel acima das alternativas;
   - `quiz-progress.tsx`: placar (acertos, erros e acertos seguidos) e o mapa das questões;
   - `streak-celebration.tsx`: os parabéns a cada 3 acertos seguidos;
   - `quiz-result.tsx`: nota, maior sequência e dicas usadas. As ações entram como `children`;
@@ -65,7 +65,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 - **`components/brand/logo.tsx`.** O logo.
 - **`components/ui/`.**
   - `button.ts`: `buttonClass(variant)`, para `<button>` e `<Link>`;
-  - `icons.tsx`: ícones SVG de traço (o globo é o do portfólio), e as marcas do GitHub e do LinkedIn, preenchidas;
+  - `icons.tsx`: ícones SVG de traço (o globo é o do portfólio e o livro marca a explicação de um termo-chave), e as marcas do GitHub e do LinkedIn, preenchidas;
   - `generation-status.tsx`: o carregamento da geração, com a mensagem pelo tempo decorrido, o cronômetro e Cancelar. O tom `inverted` é para o fundo `night`.
 - **`lib/`.**
   - `api.ts`: `generateQuiz(source)`, que manda arquivos ou um assunto (`QuizSource`), e `ApiError`.
@@ -78,6 +78,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `motion.ts`: `scrollBehavior()`, que respeita "reduzir movimento".
   - `upload-rules.ts`: formatos, os limites espelhados do back (veja "Deploy (Vercel)"), opções, `normalizeTopic()` e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
   - `format.ts`: tamanho de arquivo e plural.
+  - `key-terms.ts`: `splitStatement()`, que divide o enunciado em texto comum e termos-chave. Segue a regra de "palavra inteira" do back (`estudai-back/src/quizzes/key-terms.ts`): mude as duas juntas.
 - **`types/quiz.ts`.** Espelho do `QuizResponse` do back. Mude os dois juntos.
 
 ### Regras do projeto
@@ -104,6 +105,12 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - As setas são um listener em `window`, ignorado em campos de texto. Ao navegar para outra rota, o `<Activity>` oculto destrói os effects, e o listener sai junto.
   - O deslize só vale para toque (`pointerType === "touch"`). O contêiner usa `touch-pan-y touch-pinch-zoom` para manter a rolagem vertical e o zoom.
   - **Dica.** "Ver dica" só aparece antes da resposta e se a questão tiver dica (os simulados antigos não têm). Aberta, a dica continua visível depois da resposta e na revisão, e conta em "Dicas usadas" no resultado.
+  - **Termos-chave.** O back manda até 3 por questão (`keyTerms`), cada um com o `term`, que está no enunciado como palavra inteira, e a `definition`.
+    - No enunciado, cada termo é um botão com fundo e sublinhado pontilhado em `primary`. Tocar abre a explicação num painel entre o enunciado e as alternativas, com o livro, o termo e o X. Tocar noutro termo troca o conteúdo, e tocar no mesmo, no X ou apertar Esc fecha.
+    - O painel nunca cobre as alternativas, de propósito: uma alternativa tocada trava a resposta, e um balão que se fecha com um toque fora responderia a questão por engano. Por isso não há balão nem `popover`.
+    - **Trava do duplo toque.** Fechar o painel sobe as alternativas para o lugar do X, e o segundo toque de um duplo toque cairia numa delas. Por isso `choose()` ignora toques nas alternativas por `PANEL_TAP_GUARD_MS` (500 ms) depois de o painel abrir ou fechar. A hora vem do `timeStamp` do evento: o React Compiler recusa `performance.now()` dentro do componente.
+    - O painel vale antes e depois da resposta e na revisão. O estado (qual termo está aberto) é local do `QuestionCard`: não vai para o `sessionStorage`, não conta como dica e some ao trocar de questão, porque o cartão remonta.
+    - `splitStatement()` confere de novo o que o back garante. O que não estiver no enunciado, ou se sobrepuser a outro termo, vira texto comum: um simulado salvo ou uma resposta fora do contrato nunca quebram a tela. Os simulados antigos, sem `keyTerms`, aparecem sem destaque.
   - **Gerar outro.** `ResultActions` reenvia a origem com `previousQuestions`: os enunciados deste simulado somados aos dos anteriores, os `MAX_PREVIOUS_QUESTIONS` (60) mais recentes, cada um com até `MAX_PREVIOUS_QUESTION_CHARS` (300) caracteres.
     - No sucesso, grava a origem do simulado novo, apaga a do anterior e salva o simulado. O `QuizRunner` remonta pela `key`, e o foco vai para o título.
     - Sem a origem (passou de 24 h, foi limpa ou o aluno está em outro navegador), aparece o aviso para enviar o material de novo. No simulado por assunto, a origem se refaz a partir de `quiz.topic`.
@@ -123,7 +130,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - As mensagens de 422 (assunto recusado) e 429 (limite de simulados) já vêm prontas da API. No 413, o front usa a mensagem dele, com o limite.
   - No 400 de validação, a API manda `message` em lista, com o caminho do campo na frente (`"topic: Escreva…"`), e `errorMessage()` tira esse prefixo.
   - O cronômetro da geração mede com `performance.now()`, não com `Date.now()`: o relógio do sistema pode voltar no meio da geração, e o tempo ficaria negativo.
-  - Use `sourceFileNames`, não `sourceFileName` (depreciado). `parseQuiz()` completa os campos que faltam nos simulados salvos antes das mudanças do contrato: `sourceFileNames`, `topic`, `videoSearchQuery`, `videos` e `hint`.
+  - Use `sourceFileNames`, não `sourceFileName` (depreciado). `parseQuiz()` completa os campos que faltam nos simulados salvos antes das mudanças do contrato: `sourceFileNames`, `topic`, `videoSearchQuery`, `videos`, `hint` e `keyTerms` (que também descarta os itens sem `term` ou `definition` em texto). Todo simulado passa por ele, até o que acabou de chegar da API, então um back ainda sem `keyTerms` também funciona.
 - **Hidratação.**
   - O `suppressHydrationWarning` em `<html>` e `<body>` é proposital. O script do tema põe `data-theme` no `<html>` antes da hidratação, e extensões do navegador mudam os atributos dos dois; o ColorZilla, por exemplo, injeta `cz-shortcut-listen`.
   - Ele vale só para os atributos desses dois elementos. Não use em outros lugares para esconder bugs.
@@ -135,6 +142,8 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - O bloco do resultado corta os enfeites com `overflow-clip`, não `overflow-hidden`. Com `overflow-hidden`, ele vira um contêiner rolável: um `scrollIntoView` rola o bloco por dentro e corta o conteúdo.
   - O Tailwind 4 tirou o `cursor: pointer` dos botões. `buttonClass()` o devolve; num botão fora dele, ponha `cursor-pointer`.
   - Emerald e rose servem só para acerto e erro, e nunca sozinhos: acompanham ícone e texto para leitor de tela.
+  - Os termos-chave e o painel deles usam `primary`, e o `accent` fica com a dica. No escuro, o sublinhado e o ícone passam a `primary-soft` (o `primary` sobre o cartão escuro tem pouco contraste).
+  - O termo-chave é um `<button>`, que não quebra linha no meio do texto, nem com `display: inline`: um termo comprido vai inteiro para a linha seguinte. Por isso o back limita o `term` a 40 caracteres. Ponha `text-left`, porque o botão centraliza o texto por padrão.
   - Prefira as classes canônicas do Tailwind (`w-25`, não `w-[100px]`).
 - **Vídeo de fundo.**
   - Sem áudio, em loop, `muted` e `playsInline`, com `aria-hidden`: é enfeite.
@@ -169,6 +178,12 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - No carregamento da geração, só a mensagem fica no `role="status"`. O cronômetro fica em `aria-hidden`, senão o leitor de tela o anunciaria a cada segundo.
   - O seletor "Arquivos | Assunto" é um grupo de radios num `<fieldset>`, com foco visível via `has-focus-visible:`.
   - O botão "Ver dica" some quando a dica abre, e o foco vai para a dica. Por isso ele não usa `aria-expanded`.
+  - **Termos-chave.** Ao contrário da dica, o botão do termo continua na tela, então ele usa `aria-expanded` e `aria-controls`.
+    - Os botões ficam dentro do `<h2>`, sem `aria-label`: o texto deles é o do enunciado, e o nome do `<article>` continua sendo o enunciado inteiro. O painel fica fora do `<h2>`, senão a explicação entraria nesse nome.
+    - O foco fica no termo ao abrir. O contêiner do painel está sempre montado, para o `aria-controls` apontar para algo que existe, e tem um `role="status"`, que anuncia a explicação sem tirar o foco do termo (a mesma regra dos parabéns).
+    - Esc fecha o painel, num `onKeyDown` do `<article>`: só chama `preventDefault()` quando fechou algo e nunca `stopPropagation()`. O X e o Esc devolvem o foco ao termo, mas só se o foco estava dentro do painel.
+    - O X tem 32 px. Alguns navegadores, como o Safari, não dão foco a um botão clicado com o mouse (não testado aqui): neles, depois de um clique, o Esc pode não chegar ao `<article>`. O X e tocar no termo de novo continuam fechando.
+    - As setas do teclado seguem trocando de questão com o foco num termo, como numa alternativa.
   - Depois de "Gerar outro", o foco vai para o título do simulado novo.
   - Links externos (vídeos, GitHub, LinkedIn e portfólio) abrem em nova aba, com `rel="noopener noreferrer"` e um aviso para o leitor de tela.
 - **Privacidade.**
@@ -205,7 +220,14 @@ Em produção, o front roda na Vercel e fala direto com o back no Railway. A vis
   Os tipos de rota, como `LayoutProps` e `PageProps`, são gerados por `next dev`, `next build` ou `next typegen`.
 - Em mudanças de tela, suba o back e o front e teste no navegador: envio de arquivos e de assunto, carregamento, simulado, resultado, "Gerar outro" e recarregar `/simulado` no meio e no resultado.
   - Teste os dois temas e uma tela de celular com toque.
-  - No simulado, confira a correção na hora, a dica, os parabéns com 3 acertos seguidos, as setas do teclado e o deslize.
+  - No simulado, confira a correção na hora, a dica, os termos-chave, os parabéns com 3 acertos seguidos, as setas do teclado e o deslize.
+  - Termos-chave: grave um `QuizResponse` com `keyTerms` em algumas questões, e confira:
+    - uma questão com 2 ou 3 termos, um deles de várias palavras e comprido (no celular, ele vai inteiro para a linha seguinte);
+    - uma questão com `keyTerms: []` e outra sem o campo, como um simulado antigo: o enunciado sai sem destaque e sem espaço extra;
+    - um termo que não está no enunciado e um item malformado (`{ term: 42 }`): ficam de fora, sem erro no console;
+    - abrir, trocar de termo e fechar (mesmo termo, X e Esc), com o foco voltando ao termo;
+    - um duplo clique no X fecha o painel sem responder a questão;
+    - o painel depois de responder e na revisão, nos dois temas, e acima da barra fixa no celular.
   - Cada envio gera um simulado na DeepSeek e custa dinheiro. Para testar só o simulado, grave um `QuizResponse` no `sessionStorage` (chave `estudai:simulado-atual`) e abra `/simulado`.
   - Para abrir num ponto certo, grave também a tentativa em `estudai:progresso`: `{ quizId, log, hintsUsed, index, finished }`.
   - Um simulado por arquivos gravado assim não tem origem no IndexedDB, e "Gerar outro" mostra o aviso de arquivos ausentes. Para testar a geração, use um simulado por assunto (`topic` preenchido).

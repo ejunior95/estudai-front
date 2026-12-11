@@ -1,6 +1,6 @@
 # estudai-front
 
-Interface do **EstudAI**. O aluno envia o material de estudo ou digita um assunto, a IA gera um simulado de múltipla escolha, e ele responde vendo a correção e a explicação de cada questão na hora, com uma dica quando precisar. No final, vê a nota e vídeos para revisar, e pode gerar outro simulado com questões novas. A API fica no repositório `estudai-back`.
+Interface do **EstudAI**. O aluno envia o material de estudo ou digita um assunto, a IA gera um simulado de múltipla escolha, e ele responde vendo a correção e a explicação de cada questão na hora, com uma dica e a explicação dos termos-chave do enunciado quando precisar. No final, vê a nota e vídeos para revisar, e pode gerar outro simulado com questões novas. A API fica no repositório `estudai-back`.
 
 Next.js 16.5 (App Router, Cache Components) · React 19 · Tailwind CSS 4
 
@@ -51,6 +51,7 @@ Pontos de atenção:
 - **`/`.** Envio do material (clique ou arraste) ou de um assunto digitado, número de questões (5, 10, 15 ou 20) e dificuldade, sobre um vídeo de fundo em loop com botão de pausar. Antes de gerar por assunto, a IA avalia se o texto serve; se não servir, a tela explica o motivo.
 - **`/simulado`.** O simulado gerado, em carrossel, uma questão por vez:
   - antes de responder, o aluno pode abrir uma dica, que orienta sem entregar a resposta;
+  - até 3 termos-chave de cada enunciado vêm destacados: ao tocar num, abre-se uma explicação entre o enunciado e as alternativas. Tocar noutro termo troca a explicação, e tocar no mesmo, no X ou apertar Esc a fecha. Os termos continuam tocáveis depois de responder e na revisão;
   - ao escolher a alternativa, vê se acertou e a explicação;
   - a cada 3 acertos seguidos, recebe parabéns;
   - troca de questão pelos botões, pelo mapa das questões, pelas setas do teclado ou deslizando no celular;
@@ -71,7 +72,7 @@ O header tem a chave de tema claro/escuro. Sem escolha, vale o tema do sistema; 
 ```
 app/            Rotas: layout, / (envio), /simulado e /privacidade. icon.svg é o favicon
 components/     brand/ (logo), home/ (vídeo de fundo), layout/ (rodapé), upload/ (arquivos e assunto), quiz/ (carrossel, resultado e vídeos), theme/ (tema) e ui/
-lib/            Cliente da API, sessionStorage e IndexedDB, tema, regras de upload e formatação
+lib/            Cliente da API, sessionStorage e IndexedDB, tema, regras de upload, termos-chave do enunciado e formatação
 types/quiz.ts   Contrato da API (espelho do back)
 public/brand/   Robô do logo, em SVG
 public/bg/      Vídeos de fundo da home (AV1 e H.264, e um para celular) e o poster
