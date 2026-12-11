@@ -60,12 +60,12 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `quiz-result.tsx`: nota, maior sequência e dicas usadas. As ações entram como `children`;
   - `result-actions.tsx`: "Gerar outro simulado", "Refazer simulado" e o link para começar outro;
   - `video-suggestions.tsx`: "Vídeos para revisar", com até 4 vídeos e o link de busca no YouTube.
-- **`components/layout/site-footer.tsx`.** O rodapé: o aviso de que a IA pode errar, "Feito por" com o GitHub e o LinkedIn do autor, e o link da privacidade.
+- **`components/layout/site-footer.tsx`.** O rodapé: o aviso de que a IA pode errar, "Feito por" com o GitHub, o LinkedIn e o portfólio do autor, e o link da privacidade.
 - **`components/theme/theme-toggle.tsx`.** A chave de tema claro/escuro do header.
 - **`components/brand/logo.tsx`.** O logo.
 - **`components/ui/`.**
   - `button.ts`: `buttonClass(variant)`, para `<button>` e `<Link>`;
-  - `icons.tsx`: ícones SVG de traço, e as marcas do GitHub e do LinkedIn, preenchidas;
+  - `icons.tsx`: ícones SVG de traço (o globo é o do portfólio), e as marcas do GitHub e do LinkedIn, preenchidas;
   - `generation-status.tsx`: o carregamento da geração, com a mensagem pelo tempo decorrido, o cronômetro e Cancelar. O tom `inverted` é para o fundo `night`.
 - **`lib/`.**
   - `api.ts`: `generateQuiz(source)`, que manda arquivos ou um assunto (`QuizSource`), e `ApiError`.
@@ -73,7 +73,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `quiz-storage.ts`: `saveQuiz()` e `useStoredQuiz()`.
   - `attempt-storage.ts`: a tentativa do simulado atual, com `useQuizAttempt()`, `updateQuizAttempt()` e `emptyAttempt()`.
   - `source-storage.ts`: a origem de cada simulado, no IndexedDB, com `saveQuizSource()`, `loadQuizSource()` e `deleteQuizSource()`.
-  - `site.ts`: o autor (`AUTHOR`), com os links do GitHub e do LinkedIn.
+  - `site.ts`: o autor (`AUTHOR`), com os links do GitHub, do LinkedIn e do portfólio.
   - `theme.ts`: o script do tema e as funções que leem, gravam e aplicam o tema.
   - `motion.ts`: `scrollBehavior()`, que respeita "reduzir movimento".
   - `upload-rules.ts`: formatos, os limites espelhados do back (veja "Deploy (Vercel)"), opções, `normalizeTopic()` e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
@@ -170,7 +170,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - O seletor "Arquivos | Assunto" é um grupo de radios num `<fieldset>`, com foco visível via `has-focus-visible:`.
   - O botão "Ver dica" some quando a dica abre, e o foco vai para a dica. Por isso ele não usa `aria-expanded`.
   - Depois de "Gerar outro", o foco vai para o título do simulado novo.
-  - Links externos (vídeos, GitHub e LinkedIn) abrem em nova aba, com `rel="noopener noreferrer"` e um aviso para o leitor de tela.
+  - Links externos (vídeos, GitHub, LinkedIn e portfólio) abrem em nova aba, com `rel="noopener noreferrer"` e um aviso para o leitor de tela.
 - **Privacidade.**
   - `/privacidade` diz o que vai para o back, para a DeepSeek e para o YouTube, e o que fica no navegador, e por quanto tempo.
   - Os termos da YouTube API exigem essa página sempre acessível, com menção aos YouTube API Services e links para os Termos do YouTube e para a Política de Privacidade do Google.

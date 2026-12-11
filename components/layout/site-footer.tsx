@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { GitHubIcon, LinkedInIcon } from "@/components/ui/icons";
+import { GitHubIcon, GlobeIcon, LinkedInIcon } from "@/components/ui/icons";
 import { AUTHOR } from "@/lib/site";
 
 const PROFILES = [
   { label: "GitHub", href: AUTHOR.github, Icon: GitHubIcon },
   { label: "LinkedIn", href: AUTHOR.linkedin, Icon: LinkedInIcon },
+  { label: "Portfólio", href: AUTHOR.portfolio, Icon: GlobeIcon },
 ];
 
-/** Aviso sobre a IA, o crédito com os perfis do autor e a privacidade. */
+/** Aviso sobre a IA, o crédito com os perfis e o portfólio do autor, e a privacidade. */
 export function SiteFooter() {
   return (
     <footer className="border-t border-ink/5 dark:border-ink/10">

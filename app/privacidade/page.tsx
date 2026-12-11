@@ -113,8 +113,9 @@ export default function PrivacyPage() {
       <Section title="Contato">
         <li>
           Dúvidas sobre esta política: fale com {AUTHOR.name} pelo{" "}
-          <ExternalLink href={AUTHOR.github}>GitHub</ExternalLink> ou pelo{" "}
-          <ExternalLink href={AUTHOR.linkedin}>LinkedIn</ExternalLink>.
+          <ExternalLink href={AUTHOR.github}>GitHub</ExternalLink>, pelo{" "}
+          <ExternalLink href={AUTHOR.linkedin}>LinkedIn</ExternalLink> ou pelo{" "}
+          <ExternalLink href={AUTHOR.portfolio}>portfólio</ExternalLink>.
         </li>
       </Section>
 

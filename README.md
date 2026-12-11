@@ -58,7 +58,7 @@ Pontos de atenção:
   - pode gerar outro simulado do mesmo material ou assunto, com questões diferentes, ou refazer este.
 - **`/privacidade`.** A Política de Privacidade: o que vai para o servidor, para a DeepSeek e para o YouTube, e o que fica no navegador.
 
-O rodapé de todas as páginas tem o aviso de que a IA pode errar, o crédito ao autor, com o GitHub e o LinkedIn, e o link da privacidade.
+O rodapé de todas as páginas tem o aviso de que a IA pode errar, o crédito ao autor, com o GitHub, o LinkedIn e o portfólio, e o link da privacidade.
 
 O simulado e as respostas ficam no `sessionStorage` da aba: recarregar continua de onde o aluno parou, e tudo some quando a aba fecha. Para gerar outro simulado sem escolher tudo de novo, os arquivos ou o assunto dos 3 últimos simulados ficam no IndexedDB do navegador, por até 24 horas.
 
