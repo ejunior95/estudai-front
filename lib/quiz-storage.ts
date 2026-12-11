@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { Quiz, QuizQuestion } from "@/types/quiz";
+import type { KeyTerm, Quiz, QuizQuestion } from "@/types/quiz";
 
 /**
  * O simulado atual fica no sessionStorage da aba (não há banco de dados):
@@ -37,7 +37,8 @@ export function useStoredQuiz(): Quiz | null | undefined {
  */
 type StoredQuiz = Omit<Quiz, "topic" | "sourceFileNames" | "videoSearchQuery" | "videos" | "questions"> &
   Partial<Pick<Quiz, "topic" | "sourceFileNames" | "videoSearchQuery" | "videos">> & {
-    questions: (Omit<QuizQuestion, "hint"> & Partial<Pick<QuizQuestion, "hint">>)[];
+    questions: (Omit<QuizQuestion, "hint" | "keyTerms"> &
+      Partial<Pick<QuizQuestion, "hint">> & { keyTerms?: unknown })[];
   };
 
 function parseQuiz(raw: string | null): Quiz | null {
@@ -55,9 +56,29 @@ function parseQuiz(raw: string | null): Quiz | null {
         : [quiz.sourceFileName],
       videoSearchQuery: quiz.videoSearchQuery ?? "",
       videos: Array.isArray(quiz.videos) ? quiz.videos : [],
-      questions: quiz.questions.map((question) => ({ ...question, hint: question.hint ?? "" })),
+      questions: quiz.questions.map((question) => ({
+        ...question,
+        hint: question.hint ?? "",
+        keyTerms: parseKeyTerms(question.keyTerms),
+      })),
     };
   } catch {
     return null;
   }
+}
+
+/** Simulados antigos não têm termos-chave; o que vier fora do formato é ignorado. */
+function parseKeyTerms(value: unknown): KeyTerm[] {
+  return Array.isArray(value) ? value.filter(isKeyTerm) : [];
+}
+
+function isKeyTerm(value: unknown): value is KeyTerm {
+  if (typeof value !== "object" || value === null) return false;
+  const { term, definition } = value as Partial<Record<keyof KeyTerm, unknown>>;
+  return (
+    typeof term === "string" &&
+    term.trim() !== "" &&
+    typeof definition === "string" &&
+    definition.trim() !== ""
+  );
 }

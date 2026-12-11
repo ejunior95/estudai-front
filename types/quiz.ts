@@ -11,6 +11,13 @@ export interface QuizOption {
   text: string;
 }
 
+/** Termo do enunciado, com a explicação que o aluno vê ao tocar nele. */
+export interface KeyTerm {
+  /** Aparece em `statement` exatamente assim, como palavra inteira. */
+  term: string;
+  definition: string;
+}
+
 export interface QuizQuestion {
   id: number;
   statement: string;
@@ -19,6 +26,11 @@ export interface QuizQuestion {
   /** Ajuda para pensar na resposta, sem entregá-la. */
   hint: string;
   explanation: string;
+  /**
+   * De 0 a 3, na ordem do enunciado e sem sobreposição. Vazia quando a IA não
+   * sugere termos e nos simulados antigos, que não têm o campo.
+   */
+  keyTerms: KeyTerm[];
 }
 
 /** Vídeo do YouTube sugerido para revisar o assunto. */
