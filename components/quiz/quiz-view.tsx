@@ -2,13 +2,29 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import { QuestionCard } from "@/components/quiz/question-card";
 import { QuizProgress } from "@/components/quiz/quiz-progress";
 import { QuizResult } from "@/components/quiz/quiz-result";
+import { ResultActions } from "@/components/quiz/result-actions";
 import { StreakCelebration, type Celebration } from "@/components/quiz/streak-celebration";
+import { VideoSuggestions } from "@/components/quiz/video-suggestions";
 import { buttonClass, type ButtonVariant } from "@/components/ui/button";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
+import {
+  emptyAttempt,
+  updateQuizAttempt,
+  useQuizAttempt,
+  type AnswerEntry,
+  type QuizAttempt,
+} from "@/lib/attempt-storage";
 import { plural } from "@/lib/format";
 import { scrollBehavior } from "@/lib/motion";
 import { useStoredQuiz } from "@/lib/quiz-storage";
@@ -21,44 +37,52 @@ const CELEBRATION_MS = 3500;
 /** Deslize horizontal mínimo, em px, para trocar de questão no toque. */
 const SWIPE_MIN_DISTANCE = 60;
 
-interface AnswerEntry {
-  questionId: number;
-  optionId: OptionId;
-  correct: boolean;
-}
-
-interface Position {
-  index: number;
-  /** Lado de onde a questão entra na animação. */
-  direction: "next" | "prev";
-}
-
 /** O simulado salvo pela tela de upload (sessionStorage). */
 export function QuizView() {
   const quiz = useStoredQuiz();
+  // O título do simulado. Fica aqui, e não no `QuizRunner`, porque "Gerar outro
+  // simulado" troca o simulado: o runner remonta e o foco vai para o título novo.
+  const titleRef = useRef<HTMLHeadingElement>(null);
   if (quiz === undefined) return <QuizSkeleton />;
   if (quiz === null) return <EmptyState />;
-  // key: um simulado novo começa sem respostas.
-  return <QuizRunner key={quiz.id} quiz={quiz} />;
+
+  function showRegenerated() {
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    // Depois do render do simulado novo.
+    requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
+  }
+
+  // key: cada simulado tem a sua tentativa e o seu estado local.
+  return (
+    <QuizRunner key={quiz.id} quiz={quiz} titleRef={titleRef} onRegenerated={showRegenerated} />
+  );
+}
+
+interface QuizRunnerProps {
+  quiz: Quiz;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  onRegenerated: () => void;
 }
 
 /**
  * O simulado em carrossel: uma questão por vez, com a correção assim que o
- * aluno escolhe a alternativa e parabéns a cada 3 acertos seguidos.
+ * aluno escolhe a alternativa e parabéns a cada 3 acertos seguidos. A
+ * tentativa (respostas, dicas, questão na tela e fim) fica no sessionStorage e
+ * sobrevive a recarregar a página.
  */
-function QuizRunner({ quiz }: { quiz: Quiz }) {
+function QuizRunner({ quiz, titleRef, onRegenerated }: QuizRunnerProps) {
   const { questions } = quiz;
   const total = questions.length;
-  // Na ordem em que o aluno respondeu: é ela que conta para a sequência.
-  const [log, setLog] = useState<AnswerEntry[]>([]);
-  const [position, setPosition] = useState<Position>({ index: 0, direction: "next" });
-  const [finished, setFinished] = useState(false);
+  const attempt = useQuizAttempt(quiz.id);
+  const { log, finished, hintsUsed } = attempt;
+  const index = Math.min(Math.max(attempt.index, 0), total - 1);
+  // Lado de onde a questão entra na animação. Depois de recarregar, a direita.
+  const [direction, setDirection] = useState<"next" | "prev">("next");
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const carouselRef = useRef<HTMLElement>(null);
   const resultTitleRef = useRef<HTMLHeadingElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
-  const { index, direction } = position;
   const question = questions[index];
   const answers = new Map(log.map((entry) => [entry.questionId, entry.optionId]));
   const score = log.filter((entry) => entry.correct).length;
@@ -91,6 +115,10 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
     return () => window.removeEventListener("keydown", listener);
   }, []);
 
+  function update(change: (current: QuizAttempt) => QuizAttempt) {
+    updateQuizAttempt(quiz.id, change);
+  }
+
   function focusQuestion() {
     carouselRef.current
       ?.querySelector<HTMLElement>("[data-question-title]")
@@ -99,7 +127,8 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
 
   function goTo(target: number) {
     if (target < 0 || target >= total || target === index) return;
-    setPosition({ index: target, direction: target > index ? "next" : "prev" });
+    setDirection(target > index ? "next" : "prev");
+    update((current) => ({ ...current, index: target }));
     // Depois da troca: traz o topo do carrossel de volta, se ele ficou acima da
     // tela, e põe o foco no enunciado novo, que o leitor de tela lê.
     requestAnimationFrame(() => {
@@ -116,12 +145,20 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
   function answer(target: QuizQuestion, optionId: OptionId) {
     if (finished || answers.has(target.id)) return;
     const correct = optionId === target.correctOptionId;
-    const nextLog = [...log, { questionId: target.id, optionId, correct }];
-    setLog(nextLog);
+    const nextLog: AnswerEntry[] = [...log, { questionId: target.id, optionId, correct }];
+    update((current) => ({ ...current, log: nextLog }));
     const nextStreak = currentStreak(nextLog);
     if (correct && nextStreak % STREAK_MILESTONE === 0) {
       setCelebration({ id: nextLog.length, streak: nextStreak });
     }
+  }
+
+  function showHint(target: QuizQuestion) {
+    update((current) =>
+      current.hintsUsed.includes(target.id)
+        ? current
+        : { ...current, hintsUsed: [...current.hintsUsed, target.id] },
+    );
   }
 
   function finish() {
@@ -134,19 +171,18 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
     ) {
       return;
     }
-    setFinished(true);
     setCelebration(null);
     // A revisão começa pela primeira questão.
-    setPosition({ index: 0, direction: "prev" });
+    setDirection("prev");
+    update((current) => ({ ...current, finished: true, index: 0 }));
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
     requestAnimationFrame(() => resultTitleRef.current?.focus({ preventScroll: true }));
   }
 
   function retry() {
-    setLog([]);
-    setFinished(false);
     setCelebration(null);
-    setPosition({ index: 0, direction: "next" });
+    setDirection("next");
+    update(() => emptyAttempt(quiz.id));
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
     requestAnimationFrame(focusQuestion);
   }
@@ -186,14 +222,22 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
         <p className="text-sm font-semibold tracking-wide text-primary uppercase dark:text-primary-soft">
           Simulado
         </p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1
+          ref={titleRef}
+          tabIndex={-1}
+          className="mt-1 rounded-lg font-display text-3xl font-extrabold tracking-tight sm:text-4xl"
+        >
           {quiz.title}
         </h1>
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/60">
-          <span className="break-all">
-            {quiz.sourceFileNames.length === 1 ? "Arquivo" : "Arquivos"}:{" "}
-            {quiz.sourceFileNames.join(", ")}
-          </span>
+          {quiz.topic !== null ? (
+            <span className="wrap-break-word">Assunto: {quiz.topic}</span>
+          ) : (
+            <span className="break-all">
+              {quiz.sourceFileNames.length === 1 ? "Arquivo" : "Arquivos"}:{" "}
+              {quiz.sourceFileNames.join(", ")}
+            </span>
+          )}
           <span>{plural(total, "questão", "questões")}</span>
           <span>Dificuldade: {DIFFICULTY_LABELS[quiz.difficulty]}</span>
         </p>
@@ -208,19 +252,24 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
       </header>
 
       {finished && (
-        <QuizResult
-          score={score}
-          total={total}
-          bestStreak={longestStreak(log)}
-          onRetry={retry}
-          titleRef={resultTitleRef}
-        />
+        <>
+          <QuizResult
+            score={score}
+            total={total}
+            bestStreak={longestStreak(log)}
+            hintsUsed={hintsUsed.length}
+            titleRef={resultTitleRef}
+          >
+            <ResultActions quiz={quiz} onRetry={retry} onRegenerated={onRegenerated} />
+          </QuizResult>
+          <VideoSuggestions quiz={quiz} />
+        </>
       )}
 
       <section
         ref={carouselRef}
         aria-label={finished ? "Revisão das questões" : "Questões"}
-        className="mt-8 scroll-mt-20"
+        className={`${finished ? "mt-10" : "mt-8"} scroll-mt-20`}
       >
         <QuizProgress
           questions={questions}
@@ -252,7 +301,9 @@ function QuizRunner({ quiz }: { quiz: Quiz }) {
               question={question}
               answer={answers.get(question.id)}
               finished={finished}
+              hintShown={hintsUsed.includes(question.id)}
               onAnswer={(optionId) => answer(question, optionId)}
+              onShowHint={() => showHint(question)}
             />
           </div>
         </div>
@@ -313,10 +364,10 @@ function EmptyState() {
       <Image src="/brand/estudai-robo.svg" alt="" width={120} height={120} />
       <h1 className="mt-6 font-display text-2xl font-bold">Nenhum simulado por aqui</h1>
       <p className="mt-2 text-ink/60">
-        Envie um material de estudo para gerar o seu primeiro simulado.
+        Envie um material de estudo ou digite um assunto para gerar o seu primeiro simulado.
       </p>
       <Link href="/" className={buttonClass("primary", "mt-6")}>
-        Enviar material
+        Gerar simulado
       </Link>
     </div>
   );

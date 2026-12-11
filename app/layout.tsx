@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist, Poppins } from "next/font/google";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { AUTHOR } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -24,7 +26,9 @@ export const metadata: Metadata = {
     template: "%s · EstudAI",
   },
   description:
-    "Envie seu material de estudo e receba um simulado de múltipla escolha gerado por IA, com correção e explicações.",
+    "Envie seu material de estudo, ou só o assunto, e receba um simulado de múltipla escolha gerado por IA, com dicas, correção e explicações.",
+  authors: [{ name: AUTHOR.name, url: AUTHOR.github }],
+  creator: AUTHOR.name,
 };
 
 // suppressHydrationWarning em <html> e <body>: o script do tema põe
@@ -57,10 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
         <main className="flex flex-1 flex-col">{children}</main>
 
-        <footer className="px-4 py-6 text-center text-sm text-ink/60">
-          As questões são geradas por IA e podem conter erros. Confira sempre
-          com o seu material.
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

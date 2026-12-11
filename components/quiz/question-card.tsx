@@ -1,5 +1,5 @@
 import { useRef, type ReactNode, type Ref } from "react";
-import { CheckIcon, XIcon } from "@/components/ui/icons";
+import { CheckIcon, LightbulbIcon, XIcon } from "@/components/ui/icons";
 import { scrollBehavior } from "@/lib/motion";
 import type { OptionId, QuizQuestion } from "@/types/quiz";
 
@@ -11,7 +11,10 @@ interface QuestionCardProps {
   answer: OptionId | undefined;
   /** Simulado finalizado: mostra a correção mesmo sem resposta. */
   finished: boolean;
+  /** O aluno abriu a dica desta questão. */
+  hintShown: boolean;
   onAnswer: (optionId: OptionId) => void;
+  onShowHint: () => void;
 }
 
 type OptionState = "idle" | "correct" | "wrong" | "dimmed";
@@ -37,7 +40,8 @@ const OPTION_STYLES: Record<OptionState, { box: string; letter: string }> = {
 
 /**
  * Uma questão. Sem resposta, as alternativas são botões; ao escolher uma, a
- * questão trava e mostra a correção com a explicação.
+ * questão trava e mostra a correção com a explicação. Antes disso, o aluno
+ * pode abrir a dica, que fica aberta dali em diante.
  */
 export function QuestionCard({
   number,
@@ -45,9 +49,12 @@ export function QuestionCard({
   question,
   answer,
   finished,
+  hintShown,
   onAnswer,
+  onShowHint,
 }: QuestionCardProps) {
   const feedbackRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
   const revealed = answer !== undefined || finished;
   const titleId = `questao-${question.id}`;
 
@@ -66,6 +73,18 @@ export function QuestionCard({
       if (!feedback) return;
       feedback.focus({ preventScroll: true });
       feedback.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
+    });
+  }
+
+  function showHint() {
+    onShowHint();
+    // O botão dá lugar à dica: o foco vai para ela, que o leitor de tela lê,
+    // e ela entra na tela, como a correção.
+    requestAnimationFrame(() => {
+      const hint = hintRef.current;
+      if (!hint) return;
+      hint.focus({ preventScroll: true });
+      hint.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
     });
   }
 
@@ -134,6 +153,32 @@ export function QuestionCard({
           );
         })}
       </ul>
+
+      {question.hint &&
+        (hintShown ? (
+          <div
+            ref={hintRef}
+            tabIndex={-1}
+            className="mt-5 flex scroll-mb-28 items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 p-4 motion-safe:animate-rise-in"
+          >
+            <LightbulbIcon className="mt-0.5 size-5 shrink-0 text-accent" />
+            <p className="text-sm leading-relaxed">
+              <span className="font-semibold">Dica: </span>
+              {question.hint}
+            </p>
+          </div>
+        ) : (
+          !revealed && (
+            <button
+              type="button"
+              onClick={showHint}
+              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-ink/70 transition-colors hover:bg-accent/10 hover:text-ink"
+            >
+              <LightbulbIcon className="size-5 text-accent" />
+              Ver dica
+            </button>
+          )
+        ))}
 
       {revealed && <Feedback ref={feedbackRef} question={question} answer={answer} />}
     </article>

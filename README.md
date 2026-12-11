@@ -1,6 +1,6 @@
 # estudai-front
 
-Interface do **EstudAI**. O aluno envia o material de estudo, a IA gera um simulado de múltipla escolha, e ele responde vendo a correção e a explicação de cada questão na hora. A API fica no repositório `estudai-back`.
+Interface do **EstudAI**. O aluno envia o material de estudo ou digita um assunto, a IA gera um simulado de múltipla escolha, e ele responde vendo a correção e a explicação de cada questão na hora, com uma dica quando precisar. No final, vê a nota e vídeos para revisar, e pode gerar outro simulado com questões novas. A API fica no repositório `estudai-back`.
 
 Next.js 16.5 (App Router, Cache Components) · React 19 · Tailwind CSS 4
 
@@ -48,23 +48,30 @@ Pontos de atenção:
 
 ## Telas
 
-- **`/`.** Envio do material (clique ou arraste), número de questões (5, 10, 15 ou 20) e dificuldade, sobre um vídeo de fundo em loop com botão de pausar.
+- **`/`.** Envio do material (clique ou arraste) ou de um assunto digitado, número de questões (5, 10, 15 ou 20) e dificuldade, sobre um vídeo de fundo em loop com botão de pausar. Antes de gerar por assunto, a IA avalia se o texto serve; se não servir, a tela explica o motivo.
 - **`/simulado`.** O simulado gerado, em carrossel, uma questão por vez:
-  - ao escolher a alternativa, o aluno vê se acertou e a explicação;
+  - antes de responder, o aluno pode abrir uma dica, que orienta sem entregar a resposta;
+  - ao escolher a alternativa, vê se acertou e a explicação;
   - a cada 3 acertos seguidos, recebe parabéns;
   - troca de questão pelos botões, pelo mapa das questões, pelas setas do teclado ou deslizando no celular;
-  - no final, vê a nota e a maior sequência de acertos e pode revisar as questões.
+  - no final, vê a nota, a maior sequência de acertos e as dicas usadas, vídeos do YouTube sobre o assunto e a revisão das questões;
+  - pode gerar outro simulado do mesmo material ou assunto, com questões diferentes, ou refazer este.
+- **`/privacidade`.** A Política de Privacidade: o que vai para o servidor, para a DeepSeek e para o YouTube, e o que fica no navegador.
 
-O simulado fica no `sessionStorage` da aba: sobrevive a um recarregamento e some quando a aba fecha. As respostas não: recarregar recomeça o simulado.
+O rodapé de todas as páginas tem o aviso de que a IA pode errar, o crédito ao autor, com o GitHub, o LinkedIn e o portfólio, e o link da privacidade.
+
+O simulado e as respostas ficam no `sessionStorage` da aba: recarregar continua de onde o aluno parou, e tudo some quando a aba fecha. Para gerar outro simulado sem escolher tudo de novo, os arquivos ou o assunto dos 3 últimos simulados ficam no IndexedDB do navegador, por até 24 horas.
+
+Os vídeos dependem da `YOUTUBE_API_KEY` no back. Sem ela, a seção mostra só um link de busca no YouTube.
 
 O header tem a chave de tema claro/escuro. Sem escolha, vale o tema do sistema; a escolha fica salva no navegador.
 
 ## Estrutura
 
 ```
-app/            Rotas: layout, / (envio) e /simulado. icon.svg é o favicon
-components/     brand/ (logo), home/ (vídeo de fundo), upload/, quiz/ (carrossel), theme/ (tema) e ui/
-lib/            Cliente da API, sessionStorage, tema, regras de upload e formatação
+app/            Rotas: layout, / (envio), /simulado e /privacidade. icon.svg é o favicon
+components/     brand/ (logo), home/ (vídeo de fundo), layout/ (rodapé), upload/ (arquivos e assunto), quiz/ (carrossel, resultado e vídeos), theme/ (tema) e ui/
+lib/            Cliente da API, sessionStorage e IndexedDB, tema, regras de upload e formatação
 types/quiz.ts   Contrato da API (espelho do back)
 public/brand/   Robô do logo, em SVG
 public/bg/      Vídeos de fundo da home (AV1 e H.264, e um para celular) e o poster
