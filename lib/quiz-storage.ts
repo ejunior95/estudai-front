@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import type { Quiz } from "@/types/quiz";
+import type { Quiz, QuizQuestion } from "@/types/quiz";
 
 /**
  * O simulado atual fica no sessionStorage da aba (não há banco de dados):
@@ -31,16 +31,32 @@ export function useStoredQuiz(): Quiz | null | undefined {
   return useMemo(() => (raw === undefined ? undefined : parseQuiz(raw)), [raw]);
 }
 
+/**
+ * O que pode estar salvo: simulados de versões anteriores do front não têm os
+ * campos que vieram depois.
+ */
+type StoredQuiz = Omit<Quiz, "topic" | "sourceFileNames" | "videoSearchQuery" | "videos" | "questions"> &
+  Partial<Pick<Quiz, "topic" | "sourceFileNames" | "videoSearchQuery" | "videos">> & {
+    questions: (Omit<QuizQuestion, "hint"> & Partial<Pick<QuizQuestion, "hint">>)[];
+  };
+
 function parseQuiz(raw: string | null): Quiz | null {
   if (!raw) return null;
   try {
-    const quiz = JSON.parse(raw) as Quiz | null;
+    const quiz = JSON.parse(raw) as StoredQuiz | null;
     // O carrossel precisa de ao menos uma questão.
     if (!Array.isArray(quiz?.questions) || quiz.questions.length === 0) return null;
-    // Simulados salvos antes do envio de vários arquivos só têm `sourceFileName`.
-    return Array.isArray(quiz.sourceFileNames)
-      ? quiz
-      : { ...quiz, sourceFileNames: [quiz.sourceFileName] };
+    return {
+      ...quiz,
+      topic: quiz.topic ?? null,
+      // Antes do envio de vários arquivos, só havia `sourceFileName`.
+      sourceFileNames: Array.isArray(quiz.sourceFileNames)
+        ? quiz.sourceFileNames
+        : [quiz.sourceFileName],
+      videoSearchQuery: quiz.videoSearchQuery ?? "",
+      videos: Array.isArray(quiz.videos) ? quiz.videos : [],
+      questions: quiz.questions.map((question) => ({ ...question, hint: question.hint ?? "" })),
+    };
   } catch {
     return null;
   }

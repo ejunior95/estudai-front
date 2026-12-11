@@ -43,32 +43,40 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 
 ### Estrutura
 
-- **`app/layout.tsx`.** Define `lang="pt-BR"`, as fontes (Geist no texto e Poppins 600–800 em `font-display`), a metadata, o script do tema no `<head>`, o header com o logo e o `ThemeToggle`, e o rodapé.
+- **`app/layout.tsx`.** Define `lang="pt-BR"`, as fontes (Geist no texto e Poppins 600–800 em `font-display`), a metadata (com o autor, de `lib/site.ts`), o script do tema no `<head>`, o header com o logo e o `ThemeToggle`, e o `SiteFooter`.
 - **`app/page.tsx`.** Apresentação e `UploadForm`, sobre o `HeroVideo`.
 - **`components/home/hero-video.tsx`.** Vídeo de fundo da home, com a máscara de contraste e o botão de pausar. Os arquivos ficam em `public/bg/`, e a receita para gerá-los está no README.
 - **`app/simulado/page.tsx`.** Renderiza o `QuizView`.
-- **`components/upload/upload-form.tsx`.** Formulário de envio:
-  - escolha de até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes;
-  - lista dos arquivos com remoção, e o total usado de `MAX_UPLOAD_MB`;
-  - validação, número de questões e dificuldade;
-  - carregamento com cronômetro e botão cancelar.
+- **`app/privacidade/page.tsx`.** A Política de Privacidade, ligada no rodapé e abaixo do botão de gerar (veja "Privacidade").
+- **`components/upload/`.** O formulário da home:
+  - `upload-form.tsx`: o seletor "Arquivos | Assunto", o número de questões, a dificuldade, os erros e o envio. No sucesso, grava a origem (`saveQuizSource()`) e o simulado, limpa os campos e abre `/simulado`;
+  - `file-picker.tsx`: até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes, com a lista, a remoção e o total usado de `MAX_UPLOAD_MB`;
+  - `topic-field.tsx`: o assunto, de `MIN_TOPIC_CHARS` a `MAX_TOPIC_CHARS` (3 a 300) caracteres, com contador e o aviso de que a IA usa conhecimento geral. Enter envia e Shift+Enter quebra a linha.
 - **`components/quiz/`.** O simulado, em carrossel:
-  - `quiz-view.tsx`: lê o simulado salvo, mostra os estados de carregamento e vazio e conduz o carrossel (navegação, respostas, sequência de acertos e resultado);
-  - `question-card.tsx`: uma questão. A alternativa escolhida trava a questão e mostra a correção com a explicação;
+  - `quiz-view.tsx`: lê o simulado salvo e a tentativa, mostra os estados de carregamento e vazio e conduz o carrossel (navegação, respostas, dicas, sequência de acertos e resultado). Depois de finalizar, mostra o resultado, os vídeos e a revisão, nessa ordem;
+  - `question-card.tsx`: uma questão. A alternativa escolhida trava a questão e mostra a correção com a explicação. Antes de responder, o aluno pode abrir a dica;
   - `quiz-progress.tsx`: placar (acertos, erros e acertos seguidos) e o mapa das questões;
   - `streak-celebration.tsx`: os parabéns a cada 3 acertos seguidos;
-  - `quiz-result.tsx`: nota, maior sequência e ações.
+  - `quiz-result.tsx`: nota, maior sequência e dicas usadas. As ações entram como `children`;
+  - `result-actions.tsx`: "Gerar outro simulado", "Refazer simulado" e o link para começar outro;
+  - `video-suggestions.tsx`: "Vídeos para revisar", com até 4 vídeos e o link de busca no YouTube.
+- **`components/layout/site-footer.tsx`.** O rodapé: o aviso de que a IA pode errar, "Feito por" com o GitHub e o LinkedIn do autor, e o link da privacidade.
 - **`components/theme/theme-toggle.tsx`.** A chave de tema claro/escuro do header.
 - **`components/brand/logo.tsx`.** O logo.
 - **`components/ui/`.**
   - `button.ts`: `buttonClass(variant)`, para `<button>` e `<Link>`;
-  - `icons.tsx`: ícones SVG de traço.
+  - `icons.tsx`: ícones SVG de traço, e as marcas do GitHub e do LinkedIn, preenchidas;
+  - `generation-status.tsx`: o carregamento da geração, com a mensagem pelo tempo decorrido, o cronômetro e Cancelar. O tom `inverted` é para o fundo `night`.
 - **`lib/`.**
-  - `api.ts`: `generateQuiz()` e `ApiError`.
+  - `api.ts`: `generateQuiz(source)`, que manda arquivos ou um assunto (`QuizSource`), e `ApiError`.
+  - `use-quiz-generation.ts`: `useQuizGeneration()`, o estado de uma geração (carregando, cronômetro, erro e cancelar), usado pelo formulário e pelo "Gerar outro".
   - `quiz-storage.ts`: `saveQuiz()` e `useStoredQuiz()`.
+  - `attempt-storage.ts`: a tentativa do simulado atual, com `useQuizAttempt()`, `updateQuizAttempt()` e `emptyAttempt()`.
+  - `source-storage.ts`: a origem de cada simulado, no IndexedDB, com `saveQuizSource()`, `loadQuizSource()` e `deleteQuizSource()`.
+  - `site.ts`: o autor (`AUTHOR`), com os links do GitHub e do LinkedIn.
   - `theme.ts`: o script do tema e as funções que leem, gravam e aplicam o tema.
   - `motion.ts`: `scrollBehavior()`, que respeita "reduzir movimento".
-  - `upload-rules.ts`: formatos, limites (`MAX_FILES` e `MAX_UPLOAD_MB`, o total do envio), opções e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
+  - `upload-rules.ts`: formatos, os limites espelhados do back (veja "Deploy (Vercel)"), opções, `normalizeTopic()` e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
   - `format.ts`: tamanho de arquivo e plural.
 - **`types/quiz.ts`.** Espelho do `QuizResponse` do back. Mude os dois juntos.
 
@@ -81,14 +89,25 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 - **Estado.**
   - O simulado atual fica no `sessionStorage`, na chave `estudai:simulado-atual`, e é lido por `useStoredQuiz()` (com `useSyncExternalStore`).
   - O hook retorna `undefined` no servidor e durante a hidratação, e `null` quando não há simulado.
+  - A tentativa fica no `sessionStorage`, na chave `estudai:progresso`, com o id do simulado: respostas, dicas abertas, questão atual e se terminou. `useQuizAttempt()` a lê do mesmo jeito. Recarregar a página continua de onde o aluno parou.
+    - Grave com `updateQuizAttempt(quizId, change)`, que parte do valor salvo.
+    - A direção da animação e os parabéns ficam no estado local do `QuizRunner`: não precisam sobreviver ao recarregar.
+  - A origem de cada simulado fica no IndexedDB (banco `estudai`, store `origens`), com uma cópia em memória: os `File` ou o assunto, a quantidade de questões, a dificuldade e os enunciados já usados. É ela que permite "Gerar outro".
+    - Ficam as 3 mais recentes, por até 24 h. A limpeza roda a cada gravação.
+    - O `sessionStorage` não comporta os arquivos (até 10 MB), e o IndexedDB guarda `File` direto.
+    - `source-storage.ts` não toca no `indexedDB` ao importar, por causa do SSR. Sem IndexedDB, vale só a cópia em memória, até recarregar.
   - Não leia o `sessionStorage` no render nem copie o valor para o estado dentro de um effect.
-  - As respostas ficam só no estado do `QuizRunner`: recarregar a página recomeça o simulado.
 - **Simulado.**
   - Uma questão por vez. A alternativa escolhida trava a questão e mostra na hora a correção e a explicação. Não dá para trocar a resposta.
   - A sequência de acertos segue a ordem em que o aluno respondeu, não a ordem das questões. Os parabéns saem a cada `STREAK_MILESTONE` (3) acertos seguidos.
   - Troca de questão por botões, pelo mapa, pelas setas do teclado e por deslize no toque.
   - As setas são um listener em `window`, ignorado em campos de texto. Ao navegar para outra rota, o `<Activity>` oculto destrói os effects, e o listener sai junto.
   - O deslize só vale para toque (`pointerType === "touch"`). O contêiner usa `touch-pan-y touch-pinch-zoom` para manter a rolagem vertical e o zoom.
+  - **Dica.** "Ver dica" só aparece antes da resposta e se a questão tiver dica (os simulados antigos não têm). Aberta, a dica continua visível depois da resposta e na revisão, e conta em "Dicas usadas" no resultado.
+  - **Gerar outro.** `ResultActions` reenvia a origem com `previousQuestions`: os enunciados deste simulado somados aos dos anteriores, os `MAX_PREVIOUS_QUESTIONS` (60) mais recentes, cada um com até `MAX_PREVIOUS_QUESTION_CHARS` (300) caracteres.
+    - No sucesso, grava a origem do simulado novo, apaga a do anterior e salva o simulado. O `QuizRunner` remonta pela `key`, e o foco vai para o título.
+    - Sem a origem (passou de 24 h, foi limpa ou o aluno está em outro navegador), aparece o aviso para enviar o material de novo. No simulado por assunto, a origem se refaz a partir de `quiz.topic`.
+  - **Vídeos.** Até 4, vindos do back. Sem vídeos, fica só o link de busca no YouTube, com `videoSearchQuery`. Num simulado antigo, sem `videoSearchQuery`, a seção não aparece.
 - **Tema.**
   - O tema vai em `data-theme` (`light` ou `dark`) no `<html>`, e a variante `dark:` do Tailwind segue esse atributo, não o sistema.
   - A escolha do aluno fica no `localStorage`, na chave `estudai:tema`. Sem escolha, vale o `prefers-color-scheme`, inclusive quando o sistema muda.
@@ -98,8 +117,13 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - A URL vem de `NEXT_PUBLIC_API_URL`. O padrão é `http://localhost:3001/api`, e valor vazio conta como não definido. Em produção, o valor é o domínio do Railway, definido na Vercel (veja "Deploy (Vercel)").
   - Essa variável vai para o bundle do navegador: nunca ponha segredo em variável `NEXT_PUBLIC_`.
   - Falhas viram `ApiError`, com mensagem em pt-BR pronta para a tela. A API já manda `message` em pt-BR.
-  - `generateQuiz()` manda um campo `file` por arquivo.
-  - Use `sourceFileNames`, não `sourceFileName` (depreciado). `parseQuiz()` completa `sourceFileNames` em simulados salvos antes da mudança.
+  - `generateQuiz(source)` escolhe a rota pelo tipo da origem:
+    - arquivos: `POST /quizzes` em multipart, com um campo `file` por arquivo e `previousQuestions` em JSON num campo próprio, só quando houver;
+    - assunto: `POST /quizzes/from-topic` em JSON, com o assunto já normalizado (`normalizeTopic()`).
+  - As mensagens de 422 (assunto recusado) e 429 (limite de simulados) já vêm prontas da API. No 413, o front usa a mensagem dele, com o limite.
+  - No 400 de validação, a API manda `message` em lista, com o caminho do campo na frente (`"topic: Escreva…"`), e `errorMessage()` tira esse prefixo.
+  - O cronômetro da geração mede com `performance.now()`, não com `Date.now()`: o relógio do sistema pode voltar no meio da geração, e o tempo ficaria negativo.
+  - Use `sourceFileNames`, não `sourceFileName` (depreciado). `parseQuiz()` completa os campos que faltam nos simulados salvos antes das mudanças do contrato: `sourceFileNames`, `topic`, `videoSearchQuery`, `videos` e `hint`.
 - **Hidratação.**
   - O `suppressHydrationWarning` em `<html>` e `<body>` é proposital. O script do tema põe `data-theme` no `<html>` antes da hidratação, e extensões do navegador mudam os atributos dos dois; o ColorZilla, por exemplo, injeta `cz-shortcut-listen`.
   - Ele vale só para os atributos desses dois elementos. Não use em outros lugares para esconder bugs.
@@ -107,7 +131,9 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - Use os tokens do `@theme` em `app/globals.css`: `ink`, `night`, `primary`, `primary-strong`, `primary-soft`, `accent`, `energy`, `surface` e `card`.
   - `ink`, `night`, `surface` e `card` mudam de valor no tema escuro. Prefira-os a `bg-white` ou `text-black`, que não mudam.
   - Use `dark:` só para cores que não são tokens, como emerald e rose, e para texto pequeno em `primary`, que vira `dark:text-primary-soft` por contraste.
-  - `night` é para os blocos escuros da marca, que ficam escuros nos dois temas: resultado, parabéns e números. Sobre ele, o botão é `inverted`.
+  - `night` é para os blocos escuros da marca, que ficam escuros nos dois temas: resultado, parabéns e números. Sobre ele, o botão principal é `inverted`, e os outros, `outline-inverted`.
+  - O bloco do resultado corta os enfeites com `overflow-clip`, não `overflow-hidden`. Com `overflow-hidden`, ele vira um contêiner rolável: um `scrollIntoView` rola o bloco por dentro e corta o conteúdo.
+  - O Tailwind 4 tirou o `cursor: pointer` dos botões. `buttonClass()` o devolve; num botão fora dele, ponha `cursor-pointer`.
   - Emerald e rose servem só para acerto e erro, e nunca sozinhos: acompanham ícone e texto para leitor de tela.
   - Prefira as classes canônicas do Tailwind (`w-25`, não `w-[100px]`).
 - **Vídeo de fundo.**
@@ -125,7 +151,10 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
 - **Logo.**
   - Use `<Logo/>`. O robô é `public/brand/estudai-robo.svg`, e o favicon é `app/icon.svg`.
   - Não use o PNG original: ele tem fundo preto.
-- **`next/image`.** `priority` está depreciado no Next 16: use `loading="eager"` ou `preload`. SVG é servido sem otimização.
+- **`next/image`.**
+  - `priority` está depreciado no Next 16: use `loading="eager"` ou `preload`. SVG é servido sem otimização.
+  - As miniaturas do YouTube usam `unoptimized`: vão direto do YouTube, sem passar pelo otimizador da Vercel, e dispensam `remotePatterns`. Elas têm `loading="eager"` porque, no resultado, uma delas pode ser o LCP.
+  - A miniatura `hqdefault` tem 4:3, com faixas pretas nos vídeos 16:9. O cartão a mostra em 16:9 com `object-cover`, que corta as faixas.
 - **Hooks.** O `eslint-plugin-react-hooks` 7 traz as regras do React Compiler:
   - não leia refs na limpeza de um effect;
   - não chame `setState` direto no corpo de um effect.
@@ -137,6 +166,15 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - As alternativas são botões, não radios. Com radios, as setas do teclado marcariam uma alternativa, e marcar já é responder.
   - Depois da resposta, as alternativas viram texto e o foco vai para a correção. Ao trocar de questão, o foco vai para o enunciado novo (`data-question-title`). Ao finalizar, vai para o título do resultado.
   - Os parabéns ficam numa região `role="status"` que existe sempre na página, senão o leitor de tela não os anuncia.
+  - No carregamento da geração, só a mensagem fica no `role="status"`. O cronômetro fica em `aria-hidden`, senão o leitor de tela o anunciaria a cada segundo.
+  - O seletor "Arquivos | Assunto" é um grupo de radios num `<fieldset>`, com foco visível via `has-focus-visible:`.
+  - O botão "Ver dica" some quando a dica abre, e o foco vai para a dica. Por isso ele não usa `aria-expanded`.
+  - Depois de "Gerar outro", o foco vai para o título do simulado novo.
+  - Links externos (vídeos, GitHub e LinkedIn) abrem em nova aba, com `rel="noopener noreferrer"` e um aviso para o leitor de tela.
+- **Privacidade.**
+  - `/privacidade` diz o que vai para o back, para a DeepSeek e para o YouTube, e o que fica no navegador, e por quanto tempo.
+  - Os termos da YouTube API exigem essa página sempre acessível, com menção aos YouTube API Services e links para os Termos do YouTube e para a Política de Privacidade do Google.
+  - Se mudar o que é enviado ou guardado, atualize a página e a data dela (`UPDATED_AT`).
 - **Idioma.** Textos da interface em pt-BR, código em inglês.
 
 ### Deploy (Vercel)
@@ -148,7 +186,9 @@ Em produção, o front roda na Vercel e fala direto com o back no Railway. A vis
 - **Build.** O valor da variável entra no bundle no `next build`. Mudá-la no painel da Vercel exige um novo deploy; o deploy atual continua com o valor antigo. Configure a variável por ambiente (Production e Preview) e confira para qual back cada um aponta.
 - **Segredos.** Nenhum. Não ponha a chave da DeepSeek nem outro segredo em variável da Vercel: ela iria para o navegador ou para o build.
 - **CORS e previews.** O back só aceita as origens listadas em `FRONTEND_URL`. Um domínio novo, ou a URL de um preview, só funciona depois de entrar nessa lista, no Railway. Sem isso, o upload falha com a mensagem de erro de conexão.
-- **Limite de upload.** `MAX_UPLOAD_MB` (total do envio) e `MAX_FILES` em `lib/upload-rules.ts` são constantes no código: mudar os valores exige um novo deploy do front, junto com o back (a variável `MAX_UPLOAD_MB` no Railway e `MAX_FILES` em `quizzes.schemas.ts`).
+- **Limites espelhados.** `lib/upload-rules.ts` repete limites do back como constantes. Mudar um deles exige mudar o back e publicar os dois:
+  - `MAX_UPLOAD_MB` (total do envio): a variável `MAX_UPLOAD_MB` no Railway;
+  - `MAX_FILES`, `MIN_QUESTIONS`/`MAX_QUESTIONS`, `MIN_TOPIC_CHARS`/`MAX_TOPIC_CHARS` e `MAX_PREVIOUS_QUESTIONS`/`MAX_PREVIOUS_QUESTION_CHARS`: as constantes de `quizzes.schemas.ts`.
 - **Node.** A Vercel usa a versão configurada no projeto. O Next 16 exige Node 20.9 ou mais recente.
 - **Requisição longa.** A geração do simulado pode levar minutos. O front mostra o cronômetro e deixa cancelar; não adicione timeout curto no `fetch` de `lib/api.ts`.
 
@@ -163,7 +203,9 @@ Em produção, o front roda na Vercel e fala direto com o back no Railway. A vis
   ```
 
   Os tipos de rota, como `LayoutProps` e `PageProps`, são gerados por `next dev`, `next build` ou `next typegen`.
-- Em mudanças de tela, suba o back e o front e teste no navegador: envio, carregamento, simulado, resultado e recarregar `/simulado`.
+- Em mudanças de tela, suba o back e o front e teste no navegador: envio de arquivos e de assunto, carregamento, simulado, resultado, "Gerar outro" e recarregar `/simulado` no meio e no resultado.
   - Teste os dois temas e uma tela de celular com toque.
-  - No simulado, confira a correção na hora, os parabéns com 3 acertos seguidos, as setas do teclado e o deslize.
+  - No simulado, confira a correção na hora, a dica, os parabéns com 3 acertos seguidos, as setas do teclado e o deslize.
   - Cada envio gera um simulado na DeepSeek e custa dinheiro. Para testar só o simulado, grave um `QuizResponse` no `sessionStorage` (chave `estudai:simulado-atual`) e abra `/simulado`.
+  - Para abrir num ponto certo, grave também a tentativa em `estudai:progresso`: `{ quizId, log, hintsUsed, index, finished }`.
+  - Um simulado por arquivos gravado assim não tem origem no IndexedDB, e "Gerar outro" mostra o aviso de arquivos ausentes. Para testar a geração, use um simulado por assunto (`topic` preenchido).

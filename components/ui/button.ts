@@ -1,5 +1,6 @@
+// O Tailwind 4 tirou a mãozinha dos botões: `cursor-pointer` volta com ela.
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 
 const VARIANTS = {
   primary: "bg-primary text-white shadow-md shadow-primary/25 hover:bg-primary-strong",
@@ -8,6 +9,8 @@ const VARIANTS = {
   ghost: "text-ink/70 hover:bg-ink/5 hover:text-ink",
   /** Sobre fundo `night`: branco nos dois temas. */
   inverted: "bg-white text-night hover:bg-white/85",
+  /** Sobre fundo `night`, para as ações secundárias. */
+  "outline-inverted": "border border-white/30 text-white hover:border-white/60 hover:bg-white/10",
 } as const;
 
 export type ButtonVariant = keyof typeof VARIANTS;

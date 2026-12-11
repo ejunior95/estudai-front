@@ -3,16 +3,16 @@ import { UploadForm } from "@/components/upload/upload-form";
 
 const STEPS = [
   {
-    title: "Envie seu material",
-    text: "Apostila, resumo ou anotações em PDF, Word, TXT ou Markdown.",
+    title: "Envie seu material ou um assunto",
+    text: "Apostila, resumo ou anotações em PDF, Word, TXT ou Markdown, ou só o tema que você quer treinar.",
   },
   {
     title: "A IA monta as questões",
-    text: "Múltipla escolha, baseadas só no conteúdo que você enviou.",
+    text: "Múltipla escolha sobre o seu conteúdo, com uma dica em cada questão.",
   },
   {
     title: "Responda e aprenda",
-    text: "Veja na hora se acertou, com a explicação, e a sua nota no final.",
+    text: "Veja na hora se acertou, com a explicação, e no final a sua nota, vídeos para revisar e um novo simulado.",
   },
 ];
 
@@ -26,8 +26,8 @@ export default function Home() {
             <span className="text-energy">simulado</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-ink/70">
-            Envie o conteúdo que você está estudando e treine com questões feitas
-            para ele, com correção na hora e explicação de cada resposta.
+            Envie o conteúdo que você está estudando, ou só o assunto, e treine com
+            questões feitas para ele, com correção na hora e explicação de cada resposta.
           </p>
 
           <ol className="mt-10 space-y-5">

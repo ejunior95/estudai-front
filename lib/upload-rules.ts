@@ -13,6 +13,25 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 export const QUESTION_COUNT_OPTIONS = [5, 10, 15, 20];
 export const DEFAULT_QUESTION_COUNT = 10;
+/** Faixa aceita pelo back (`MIN_QUESTIONS` e `MAX_QUESTIONS`). */
+export const MIN_QUESTIONS = 5;
+export const MAX_QUESTIONS = 20;
+
+/** Tamanho do assunto digitado. Manter igual a `MIN_TOPIC_CHARS` e `MAX_TOPIC_CHARS` do back. */
+export const MIN_TOPIC_CHARS = 3;
+export const MAX_TOPIC_CHARS = 300;
+
+/**
+ * Enunciados já usados que "Gerar outro simulado" manda para a IA não repetir.
+ * Manter iguais a `MAX_PREVIOUS_QUESTIONS` e `MAX_PREVIOUS_QUESTION_CHARS` do back.
+ */
+export const MAX_PREVIOUS_QUESTIONS = 60;
+export const MAX_PREVIOUS_QUESTION_CHARS = 300;
+
+/** O assunto como o back o usa: numa linha só, sem espaços repetidos. */
+export function normalizeTopic(topic: string): string {
+  return topic.replace(/\s+/g, " ").trim();
+}
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   mixed: "Mista",
