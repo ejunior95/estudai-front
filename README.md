@@ -55,11 +55,13 @@ Pontos de atenção:
   - ao escolher a alternativa, vê se acertou e a explicação;
   - a cada 3 acertos seguidos, recebe parabéns;
   - troca de questão pelos botões, pelo mapa das questões, pelas setas do teclado ou deslizando no celular;
-  - no final, vê a nota, a maior sequência de acertos e as dicas usadas, vídeos do YouTube sobre o assunto e a revisão das questões;
+  - no final, vê a nota, a maior sequência de acertos e as dicas usadas, um convite para apoiar o projeto com Pix, vídeos do YouTube sobre o assunto e a revisão das questões;
   - pode gerar outro simulado do mesmo material ou assunto, com questões diferentes, ou refazer este.
 - **`/privacidade`.** A Política de Privacidade: o que vai para o servidor, para a DeepSeek e para o YouTube, e o que fica no navegador.
 
-O rodapé de todas as páginas tem o aviso de que a IA pode errar, o crédito ao autor, com o GitHub, o LinkedIn e o portfólio, e o link da privacidade.
+O rodapé de todas as páginas tem o aviso de que a IA pode errar, o crédito ao autor, com o GitHub, o LinkedIn e o portfólio, o link para apoiar o projeto e o link da privacidade.
+
+O apoio abre uma janela com o QR Code do Pix e o botão de copiar o Copia e Cola. Os dados ficam em `lib/site.ts` (`PIX`) e o QR em `public/pix/qrcode.svg`: ao trocar a chave, mude os dois.
 
 O simulado e as respostas ficam no `sessionStorage` da aba: recarregar continua de onde o aluno parou, e tudo some quando a aba fecha. Para gerar outro simulado sem escolher tudo de novo, os arquivos ou o assunto dos 3 últimos simulados ficam no IndexedDB do navegador, por até 24 horas.
 
@@ -71,11 +73,12 @@ O header tem a chave de tema claro/escuro. Sem escolha, vale o tema do sistema; 
 
 ```
 app/            Rotas: layout, / (envio), /simulado e /privacidade. icon.svg é o favicon
-components/     brand/ (logo), home/ (vídeo de fundo), layout/ (rodapé), upload/ (arquivos e assunto), quiz/ (carrossel, resultado e vídeos), theme/ (tema) e ui/
+components/     brand/ (logo), home/ (vídeo de fundo), layout/ (rodapé), upload/ (arquivos e assunto), quiz/ (carrossel, resultado e vídeos), support/ (apoio por Pix), theme/ (tema) e ui/
 lib/            Cliente da API, sessionStorage e IndexedDB, tema, regras de upload, termos-chave do enunciado e formatação
 types/quiz.ts   Contrato da API (espelho do back)
 public/brand/   Robô do logo, em SVG
 public/bg/      Vídeos de fundo da home (AV1 e H.264, e um para celular) e o poster
+public/pix/     QR Code do Pix de apoio, em SVG
 ```
 
 ## Vídeo de fundo

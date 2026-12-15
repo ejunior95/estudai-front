@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { GitHubIcon, GlobeIcon, LinkedInIcon } from "@/components/ui/icons";
+import { PixSupport } from "@/components/support/pix-support";
+import { GitHubIcon, GlobeIcon, HeartIcon, LinkedInIcon } from "@/components/ui/icons";
 import { AUTHOR } from "@/lib/site";
 
 const PROFILES = [
@@ -8,7 +9,7 @@ const PROFILES = [
   { label: "Portfólio", href: AUTHOR.portfolio, Icon: GlobeIcon },
 ];
 
-/** Aviso sobre a IA, o crédito com os perfis e o portfólio do autor, e a privacidade. */
+/** Aviso sobre a IA, o crédito com os perfis e o portfólio do autor, o apoio e a privacidade. */
 export function SiteFooter() {
   return (
     <footer className="border-t border-ink/5 dark:border-ink/10">
@@ -36,10 +37,20 @@ export function SiteFooter() {
               </a>
             ))}
           </p>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacidade" className="underline-offset-4 hover:text-ink hover:underline">
-            Privacidade
-          </Link>
+          <span aria-hidden="true" className="max-sm:hidden">
+            ·
+          </span>
+          {/* Juntos: no celular, os dois descem para a mesma linha, sem "·" solto. */}
+          <div className="flex items-center gap-x-3">
+            <PixSupport className="flex cursor-pointer items-center gap-1 underline-offset-4 hover:text-ink hover:underline">
+              <HeartIcon className="size-4 text-primary dark:text-primary-soft" />
+              Apoiar o projeto
+            </PixSupport>
+            <span aria-hidden="true">·</span>
+            <Link href="/privacidade" className="underline-offset-4 hover:text-ink hover:underline">
+              Privacidade
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

@@ -53,14 +53,17 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `file-picker.tsx`: até `MAX_FILES` (5) arquivos, de formatos diferentes, por clique ou arrastando, em várias vezes, com a lista, a remoção e o total usado de `MAX_UPLOAD_MB`;
   - `topic-field.tsx`: o assunto, de `MIN_TOPIC_CHARS` a `MAX_TOPIC_CHARS` (3 a 300) caracteres, com contador e o aviso de que a IA usa conhecimento geral. Enter envia e Shift+Enter quebra a linha.
 - **`components/quiz/`.** O simulado, em carrossel:
-  - `quiz-view.tsx`: lê o simulado salvo e a tentativa, mostra os estados de carregamento e vazio e conduz o carrossel (navegação, respostas, dicas, sequência de acertos e resultado). Depois de finalizar, mostra o resultado, os vídeos e a revisão, nessa ordem;
+  - `quiz-view.tsx`: lê o simulado salvo e a tentativa, mostra os estados de carregamento e vazio e conduz o carrossel (navegação, respostas, dicas, sequência de acertos e resultado). Depois de finalizar, mostra o resultado, o cartão de apoio, os vídeos e a revisão, nessa ordem;
   - `question-card.tsx`: uma questão. A alternativa escolhida trava a questão e mostra a correção com a explicação. Antes de responder, o aluno pode abrir a dica. Os termos-chave do enunciado são botões que abrem a explicação num painel acima das alternativas;
   - `quiz-progress.tsx`: placar (acertos, erros e acertos seguidos) e o mapa das questões;
   - `streak-celebration.tsx`: os parabéns a cada 3 acertos seguidos;
   - `quiz-result.tsx`: nota, maior sequência e dicas usadas. As ações entram como `children`;
   - `result-actions.tsx`: "Gerar outro simulado", "Refazer simulado" e o link para começar outro;
   - `video-suggestions.tsx`: "Vídeos para revisar", com até 4 vídeos e o link de busca no YouTube.
-- **`components/layout/site-footer.tsx`.** O rodapé: o aviso de que a IA pode errar, "Feito por" com o GitHub, o LinkedIn e o portfólio do autor, e o link da privacidade.
+- **`components/layout/site-footer.tsx`.** O rodapé: o aviso de que a IA pode errar, "Feito por" com o GitHub, o LinkedIn e o portfólio do autor, "Apoiar o projeto" e o link da privacidade.
+- **`components/support/`.** O apoio por Pix (veja "Apoio por Pix"):
+  - `pix-support.tsx`: o botão e a janela com o QR Code, o Copia e Cola e o nome de quem recebe;
+  - `support-card.tsx`: o cartão no fim do simulado.
 - **`components/theme/theme-toggle.tsx`.** A chave de tema claro/escuro do header.
 - **`components/brand/logo.tsx`.** O logo.
 - **`components/ui/`.**
@@ -73,7 +76,7 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
   - `quiz-storage.ts`: `saveQuiz()` e `useStoredQuiz()`.
   - `attempt-storage.ts`: a tentativa do simulado atual, com `useQuizAttempt()`, `updateQuizAttempt()` e `emptyAttempt()`.
   - `source-storage.ts`: a origem de cada simulado, no IndexedDB, com `saveQuizSource()`, `loadQuizSource()` e `deleteQuizSource()`.
-  - `site.ts`: o autor (`AUTHOR`), com os links do GitHub, do LinkedIn e do portfólio.
+  - `site.ts`: o autor (`AUTHOR`), com os links do GitHub, do LinkedIn e do portfólio, e o Pix de apoio (`PIX`).
   - `theme.ts`: o script do tema e as funções que leem, gravam e aplicam o tema.
   - `motion.ts`: `scrollBehavior()`, que respeita "reduzir movimento".
   - `upload-rules.ts`: formatos, os limites espelhados do back (veja "Deploy (Vercel)"), opções, `normalizeTopic()` e `addFiles()`, que junta a escolha nova aos arquivos já escolhidos.
@@ -186,6 +189,11 @@ Esta é a interface do EstudAI. A visão do produto, o contrato da API e as conv
     - As setas do teclado seguem trocando de questão com o foco num termo, como numa alternativa.
   - Depois de "Gerar outro", o foco vai para o título do simulado novo.
   - Links externos (vídeos, GitHub, LinkedIn e portfólio) abrem em nova aba, com `rel="noopener noreferrer"` e um aviso para o leitor de tela.
+- **Apoio por Pix.**
+  - `PIX.copyPaste` e `public/pix/qrcode.svg` codificam o mesmo texto. Ao trocar a chave, mude os dois, confira que o QR decodifica exatamente nesse texto e que o app de um banco mostra o nome certo. Use sempre uma chave aleatória: o QR leva a chave em texto puro.
+  - O pedido aparece só no rodapé e no fim do simulado. Não o ponha no meio do simulado, no carregamento nem em popup.
+  - A janela é um `<dialog>` aberto com `showModal()`. Um `useLayoutEffect` a fecha quando o `<Activity>` esconde a rota, senão ela ficaria invisível e bloqueando a página nova. Com uma janela modal aberta, as setas do teclado não trocam de questão.
+  - O SVG tem fundo branco e margem de 4 módulos, também no tema escuro. Não o recorte nem troque as cores.
 - **Privacidade.**
   - `/privacidade` diz o que vai para o back, para a DeepSeek e para o YouTube, e o que fica no navegador, e por quanto tempo.
   - Os termos da YouTube API exigem essa página sempre acessível, com menção aos YouTube API Services e links para os Termos do YouTube e para a Política de Privacidade do Google.
@@ -221,6 +229,7 @@ Em produção, o front roda na Vercel e fala direto com o back no Railway. A vis
 - Em mudanças de tela, suba o back e o front e teste no navegador: envio de arquivos e de assunto, carregamento, simulado, resultado, "Gerar outro" e recarregar `/simulado` no meio e no resultado.
   - Teste os dois temas e uma tela de celular com toque.
   - No simulado, confira a correção na hora, a dica, os termos-chave, os parabéns com 3 acertos seguidos, as setas do teclado e o deslize.
+  - Apoio: abra a janela pelo rodapé e pelo resultado, copie o código, feche no X, no fundo e com Esc, e use o voltar do navegador com ela aberta no resultado.
   - Termos-chave: grave um `QuizResponse` com `keyTerms` em algumas questões, e confira:
     - uma questão com 2 ou 3 termos, um deles de várias palavras e comprido (no celular, ele vai inteiro para a linha seguinte);
     - uma questão com `keyTerms: []` e outra sem o campo, como um simulado antigo: o enunciado sai sem destaque e sem espaço extra;

@@ -125,6 +125,24 @@ export function RegenerateIcon(props: IconProps) {
   );
 }
 
+/** Coração: apoiar o projeto. */
+export function HeartIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 20s-7.5-4.4-9-9.2C2 7.6 4.2 4.5 7.5 4.5c2 0 3.5 1.1 4.5 2.7 1-1.6 2.5-2.7 4.5-2.7 3.3 0 5.5 3.1 4.5 6.3C19.5 15.6 12 20 12 20z" />
+    </Icon>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4H6a2 2 0 0 0-2 2v7.5A1.5 1.5 0 0 0 5.5 15" />
+    </Icon>
+  );
+}
+
 /** Link que abre em outra aba. */
 export function ExternalLinkIcon(props: IconProps) {
   return (
