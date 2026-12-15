@@ -16,6 +16,7 @@ import { QuizResult } from "@/components/quiz/quiz-result";
 import { ResultActions } from "@/components/quiz/result-actions";
 import { StreakCelebration, type Celebration } from "@/components/quiz/streak-celebration";
 import { VideoSuggestions } from "@/components/quiz/video-suggestions";
+import { SupportCard } from "@/components/support/support-card";
 import { buttonClass, type ButtonVariant } from "@/components/ui/button";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/ui/icons";
 import {
@@ -100,6 +101,8 @@ function QuizRunner({ quiz, titleRef, onRegenerated }: QuizRunnerProps) {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
+    // Com uma janela aberta por cima (a do Pix), a questão não muda por trás.
+    if (document.querySelector("dialog:modal")) return;
     if (
       event.target instanceof Element &&
       event.target.closest("input, select, textarea, [contenteditable]")
@@ -262,6 +265,7 @@ function QuizRunner({ quiz, titleRef, onRegenerated }: QuizRunnerProps) {
           >
             <ResultActions quiz={quiz} onRetry={retry} onRegenerated={onRegenerated} />
           </QuizResult>
+          <SupportCard />
           <VideoSuggestions quiz={quiz} />
         </>
       )}
