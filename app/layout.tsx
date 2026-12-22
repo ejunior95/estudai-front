@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { AUTHOR } from "@/lib/site";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
+import EasyChatWidget from "@/components/chatbot/EasyChatWidget";
 
 const geist = Geist({
   variable: "--font-geist-sans",
@@ -60,7 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
 
         <main className="flex flex-1 flex-col">{children}</main>
-
+        <EasyChatWidget />
         <SiteFooter />
       </body>
     </html>
